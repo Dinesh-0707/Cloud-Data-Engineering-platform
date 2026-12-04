@@ -140,3 +140,15 @@ def test_tlc_loads_published_months_and_stops_at_unpublished(make_ctx):
     # Second run: March still unpublished -> nothing new
     again = tlc_batch.ingest(ctx)
     assert again.status == "up_to_date" and ctx.state.get("tlc_trips") == "2024-03"
+
+
+def test_manifest_file_name_is_path_safe_for_airflow_run_ids(tmp_path):
+    """Regression: Airflow run IDs contain ':' which Hadoop reads as a URI scheme."""
+    from mobility.ingestion.base import IngestResult, write_manifest
+    from mobility.storage import LocalStorage
+
+    storage = LocalStorage(tmp_path)
+    run_id = "scheduled__2026-12-04T06:00:00+00:00"
+    key = write_manifest(storage, IngestResult("weather", run_id, "loaded"))
+    assert key == "_ops/manifests/weather/scheduled__2026-12-04T06_00_00_00_00.json"
+    assert json.loads(storage.read_text(key))["run_id"] == run_id  # original id preserved

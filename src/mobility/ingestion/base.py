@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 
@@ -64,9 +65,19 @@ class IngestResult:
         return asdict(self)
 
 
+def safe_path_part(value: str) -> str:
+    """Make a value safe as a file name for Hadoop/Spark paths and S3 keys.
+
+    Airflow run IDs look like 'scheduled__2026-12-04T06:00:00+00:00': Hadoop parses the
+    ':' as a URI scheme and Spark fails to list the directory. The original value is kept
+    inside the manifest; only the file name is sanitised.
+    """
+    return re.sub(r"[^A-Za-z0-9._-]", "_", value)
+
+
 def write_manifest(storage: Storage, result: IngestResult) -> str:
     """Persist a run manifest. These feed ops.ingestion_runs, the pipeline-health table."""
     result.finished_at = datetime.now(UTC).isoformat()
-    key = f"_ops/manifests/{result.source}/{result.run_id}.json"
+    key = f"_ops/manifests/{result.source}/{safe_path_part(result.run_id)}.json"
     storage.write_text(key, json.dumps(result.to_dict(), default=str))
     return key
