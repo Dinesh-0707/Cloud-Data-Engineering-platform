@@ -16,7 +16,7 @@ sources:
     timestamp_field: transit_timestamp
     page_size: 50000
     initial_watermark: "2024-01-01T00:00:00"
-    max_days_per_run: 7
+    max_days_per_run: ${MTA_MAX_DAYS_PER_RUN:-7}
     lag_hours: 24
 
   weather:
@@ -27,7 +27,7 @@ sources:
     timezone: America/New_York
     hourly: [temperature_2m, precipitation, snowfall, wind_speed_10m, weather_code]
     initial_watermark: "2024-01-01"
-    max_days_per_run: 31
+    max_days_per_run: ${WEATHER_MAX_DAYS_PER_RUN:-31}
     lag_days: 6
 
   tlc_trips:
@@ -35,7 +35,7 @@ sources:
     base_url: https://d37ci6vzurychx.cloudfront.net/trip-data
     services: [yellow]
     initial_watermark: "2024-01"
-    max_months_per_run: 2
+    max_months_per_run: ${TLC_MAX_MONTHS_PER_RUN:-2}
     zone_lookup_url: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
 
 quality:

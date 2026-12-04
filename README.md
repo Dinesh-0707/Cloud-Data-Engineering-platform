@@ -190,6 +190,25 @@ make test   # unit tests: ingestion, retries, watermarks, DQ, cost, lineage; Spa
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs ruff, pytest with Spark,
 `dbt parse`, a DAG import check, and `terraform fmt` + `validate`.
 
+### End-to-end test on real data
+
+```bash
+make e2e
+```
+
+[`scripts/e2e.sh`](scripts/e2e.sh) runs the whole pipeline on a real slice: 1 day of subway
+ridership and 3 days of weather from the live APIs, plus one full TLC month (~3M trips).
+[`scripts/e2e_checks.py`](scripts/e2e_checks.py) then asserts:
+
+- **Reconciliation**: gold totals equal silver totals; silver + quarantine ≤ bronze.
+- **Quality**: real TLC anomalies are quarantined; no duplicate keys in silver.
+- **Idempotency**: re-running bronze and silver with no new data changes nothing.
+- **Incremental**: a second day of subway data is added, and a replayed duplicate raw file is
+  absorbed by MERGE without creating duplicates.
+
+The [e2e workflow](.github/workflows/e2e.yml) runs this on every push to `main` and weekly,
+which catches upstream API or schema changes. It writes the row counts to the job summary.
+
 ---
 
 ## Repository layout

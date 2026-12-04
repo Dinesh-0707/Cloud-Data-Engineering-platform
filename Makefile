@@ -1,4 +1,4 @@
-.PHONY: help install test lint fmt up up-lineage down ingest bronze silver gold pipeline docs tf-plan bundle-validate clean
+.PHONY: help install test lint fmt up up-lineage down ingest bronze silver gold pipeline e2e docs tf-plan bundle-validate clean
 
 PY ?= python3
 VENV ?= .venv
@@ -49,6 +49,9 @@ gold:  ## dbt seeds, models and tests
 	cd dbt && ../$(DBT) build --target local --profiles-dir .
 
 pipeline: ingest bronze silver gold  ## Full end-to-end run
+
+e2e:  ## End-to-end test on a real data slice, with idempotency + incremental checks
+	PATH=$(CURDIR)/$(BIN):$$PATH DBT=$(CURDIR)/$(DBT) PYTHON=$(CURDIR)/$(BIN)/python bash scripts/e2e.sh
 
 docs:  ## dbt docs with lineage graph (http://localhost:8081)
 	cd dbt && ../$(DBT) docs generate --target local --profiles-dir . && ../$(DBT) docs serve --port 8081 --profiles-dir .

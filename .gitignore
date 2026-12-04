@@ -25,3 +25,4 @@ infra/terraform/terraform.tfvars
 .databricks/
 
 .env
+data-e2e/
