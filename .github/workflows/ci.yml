@@ -9,10 +9,10 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
-      - uses: actions/setup-java@v4  # enables the Spark transform tests
+      - uses: actions/setup-java@v6  # enables the Spark transform tests
         with: {distribution: temurin, java-version: "17"}
       - run: pip install -e ".[spark,dev]"
       - run: ruff check src tests airflow jobs
@@ -21,8 +21,8 @@ jobs:
   dbt:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
       - run: pip install "dbt-core>=1.9,<2" "dbt-spark[session]>=1.9,<2" "pyspark>=4.0,<4.1"
       - name: dbt parse (compiles every model, test and exposure)
@@ -32,8 +32,8 @@ jobs:
   airflow:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
       - run: pip install "apache-airflow>=3.1,<4" apache-airflow-providers-databricks -e .
       - name: DAGs import without errors
@@ -63,8 +63,8 @@ jobs:
     defaults:
       run: {working-directory: infra/terraform}
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
       - name: terraform fmt
         run: |
           bad=$(terraform fmt -recursive -list=true -write=false)
