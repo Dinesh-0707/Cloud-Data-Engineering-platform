@@ -82,19 +82,24 @@ if [[ -n "$failed" ]]; then
   report=""
   while IFS='|' read -r run task; do
     [[ -n "$task" ]] || continue
-    # find the task's latest attempt log wherever this Airflow version puts it
-    log=$(docker compose exec -T -e TASK="$task" airflow bash -c '
-      f=$(grep -rl --include="*.log" "" /opt/airflow/logs 2>/dev/null | grep "task_id=$TASK/" | sort | tail -1)
-      if [ -n "$f" ]; then
-        echo "log: $f"
-        grep -E "Error|Exception|Caused by|Traceback" "$f" | grep -v "^\s*at " | head -15
-        echo ...; tail -c 2500 "$f"
-      else
-        echo "no task log found; scheduler/standalone output:"
-      fi' || true)
-    if [[ "$log" == *"no task log found"* ]]; then
-      log+=$'\n'"$(docker compose logs --tail 60 airflow 2>&1)"
+    # Re-run the failed step's command inside the container to capture its real error
+    case "$task" in
+      bronze.bronze_all)     cmd="mobility bronze --source all" ;;
+      silver.silver_*)       cmd="mobility silver --source ${task#silver.silver_}" ;;
+      gold.source_freshness) cmd="cd dbt && \$DBT_BIN deps -q && \$DBT_BIN source freshness --target local --profiles-dir ." ;;
+      gold.dbt_build*)       cmd="cd dbt && \$DBT_BIN deps -q && \$DBT_BIN build --target local --profiles-dir ." ;;
+      cost_report)           cmd="mobility cost-report" ;;
+      *)                     cmd="" ;;
+    esac
+    log="(no re-run command for $task)"
+    if [[ -n "$cmd" ]]; then
+      log=$(docker compose exec -T airflow bash -c "cd /opt/project && $cmd" 2>&1 || true)
+      log="$(printf '%s' "$log" | grep -E "Error|Exception|Caused by|Traceback|denied" \
+               | grep -v "^\s*at " | head -15 || true)"$'\n...\n'"$(printf '%s' "$log" | tail -c 1500)"
     fi
+    where=$(docker compose exec -T airflow bash -c \
+      'id; ls -ld /opt/project /opt/project/data; find /opt/airflow/logs -name "*.log" | head -5' 2>&1 || true)
+    log="--- env ---"$'\n'"$where"$'\n--- error ---\n'"$log"
     report+="### $task ($run)"$'\n'"$log"$'\n'
   done <<< "$failed"
   fail "pipeline tasks failed" "$report"
