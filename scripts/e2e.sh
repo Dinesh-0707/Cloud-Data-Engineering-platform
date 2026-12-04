@@ -41,7 +41,9 @@ export SPARK_CONF_DIR="$MOBILITY_DATA_DIR/conf"
 annotate() {  # GitHub annotation (visible without logging in); no-op locally
   [[ -n "${GITHUB_ACTIONS:-}" ]] || return 0
   local msg
-  msg=$(tail -c 4000 "$2" | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+  # root-cause lines first (exceptions are often far above the end of a Spark log)
+  msg=$( { grep -E "(Error|Exception|Caused by|FAIL|Failure in)" "$2" | grep -v "^\s*at " | head -15 || true
+           echo "..."; tail -c 1500 "$2"; } | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
   echo "::error title=e2e failed: $1::$msg"
 }
 

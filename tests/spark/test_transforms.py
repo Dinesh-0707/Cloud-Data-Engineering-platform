@@ -105,3 +105,21 @@ def test_latest_per_key_keeps_most_recent(spark):
          ("b", 3, datetime(2024, 1, 1))],
         "k string, v int, _ingested_at timestamp")
     assert sorted((r.k, r.v) for r in latest_per_key(df, ["k"]).collect()) == [("a", 2), ("b", 3)]
+
+
+def test_conform_to_schema_handles_tlc_type_drift(spark):
+    """2024 files use int32/int64 where 2023 used int64/double, and renamed airport_fee."""
+    from mobility.spark.bronze import conform_to_schema
+    from mobility.spark.schemas import TLC_TRIPS_RAW
+
+    df_2024 = spark.createDataFrame(
+        [(2, 1, 1, 161, 3.5)],
+        "VendorID int, passenger_count bigint, RatecodeID bigint, PULocationID int, "
+        "airport_fee double",
+    )
+    out = conform_to_schema(df_2024, TLC_TRIPS_RAW)
+    assert out.schema == TLC_TRIPS_RAW
+    row = out.collect()[0]
+    assert row.VendorID == 2 and row.passenger_count == 1.0 and row.PULocationID == 161
+    assert row.Airport_fee == 3.5  # matched case-insensitively
+    assert row.cbd_congestion_fee is None  # column absent before 2025

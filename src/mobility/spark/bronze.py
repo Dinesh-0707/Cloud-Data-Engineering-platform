@@ -16,7 +16,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import StructType
 
 from mobility.config import Config
-from mobility.logging_utils import get_logger, timed
+from mobility.logging_utils import get_logger, kv, timed
 from mobility.spark import schemas
 from mobility.spark.session import is_databricks, lake_path, table_name
 
@@ -77,14 +77,57 @@ def bronze_weather(spark: SparkSession, config: Config) -> int:
                                  table_name(config, "bronze", "weather"), "bronze/weather")
 
 
+def conform_to_schema(df: DataFrame, schema: StructType) -> DataFrame:
+    """Select `schema`'s columns from `df` (case-insensitive), casting each to the target type
+    and filling columns the file does not have with NULL."""
+    by_lower = {c.lower(): c for c in df.columns}
+    return df.select(*[
+        (F.col(by_lower[f.name.lower()]) if f.name.lower() in by_lower else F.lit(None))
+        .cast(f.dataType).alias(f.name)
+        for f in schema.fields
+    ])
+
+
+def list_files(spark: SparkSession, glob: str) -> list[str]:
+    """Glob through Hadoop's FileSystem API, so it works for s3:// and local paths alike."""
+    jvm = spark.sparkContext._jvm
+    path = jvm.org.apache.hadoop.fs.Path(glob)
+    fs = path.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration())
+    statuses = fs.globStatus(path) or []
+    return sorted(str(s.getPath()) for s in statuses)
+
+
 def bronze_tlc_trips(spark: SparkSession, config: Config) -> int:
-    df = read_files_stream(spark, config, "tlc_trips", "parquet", "raw/tlc_trips/*/*/*.parquet",
-                           schemas.TLC_TRIPS_RAW)
-    df = with_audit_columns(df, "tlc_trips").withColumn(
-        "_service", F.regexp_extract(F.col("_source_file"), r"/(\w+)_tripdata_", 1)
-    )
-    return write_stream_to_table(df, config, table_name(config, "bronze", "tlc_trips"),
-                                 "bronze/tlc_trips")
+    """TLC Parquet types drift between eras (2023: int64/double; 2024: int32/int64; 2009-10:
+    different columns), so a single fixed streaming schema cannot read them all. Files
+    arrive monthly, so instead each *new* file is read with its own schema, conformed to the
+    canonical bronze schema and appended. Files already in bronze (by `_source_file` name)
+    are skipped: still incremental, and resumable file by file after a failure."""
+    target = table_name(config, "bronze", "tlc_trips")
+    files = list_files(spark, lake_path(config, "raw/tlc_trips/*/*/*.parquet"))
+    loaded: set[str] = set()
+    if spark.catalog.tableExists(target):
+        loaded = {r[0].rsplit("/", 1)[-1]
+                  for r in spark.table(target).select("_source_file").distinct().collect()}
+    rows = 0
+    for path in files:
+        if path.rsplit("/", 1)[-1] in loaded:
+            continue
+        raw = spark.read.parquet(path)
+        mtime = raw.select(F.max("_metadata.file_modification_time")).first()[0]
+        df = (
+            conform_to_schema(raw, schemas.TLC_TRIPS_RAW)
+            .withColumn("_source_file", F.lit(path))
+            .withColumn("_file_modified_at", F.lit(mtime).cast("timestamp"))
+            .withColumn("_ingested_at", F.current_timestamp())
+            .withColumn("_source", F.lit("tlc_trips"))
+            .withColumn("_service", F.regexp_extract(F.lit(path), r"/(\w+)_tripdata_", 1))
+        )
+        df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(target)
+        n = spark.table(target).filter(F.col("_source_file") == path).count()
+        log.info("Loaded TLC file into bronze", extra=kv(file=path, rows=n))
+        rows += n
+    return rows
 
 
 def bronze_taxi_zones(spark: SparkSession, config: Config) -> int:
