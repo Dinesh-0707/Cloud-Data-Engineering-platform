@@ -1,0 +1,26 @@
+name: docker
+
+# Smoke test for the local platform: `make up`, then run the pipeline DAG through the
+# Airflow scheduler inside the containers. See scripts/docker_smoke.sh.
+on:
+  push:
+    branches: [main]
+    paths: [docker/**, docker-compose.yml, Makefile, airflow/**, src/**, dbt/**, pyproject.toml,
+            scripts/docker_smoke.sh, .github/workflows/docker.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: docker
+  cancel-in-progress: true
+
+jobs:
+  make-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: make up + run the pipeline DAG
+        run: bash scripts/docker_smoke.sh
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

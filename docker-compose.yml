@@ -5,7 +5,9 @@ x-airflow-env: &airflow-env
   AIRFLOW__CORE__LOAD_EXAMPLES: "false"
   AIRFLOW__CORE__DAGS_FOLDER: /opt/project/airflow/dags
   AIRFLOW__OPENLINEAGE__NAMESPACE: nyc-mobility
-  AIRFLOW__OPENLINEAGE__TRANSPORT: ${AIRFLOW_OPENLINEAGE_TRANSPORT:-{"type":"console"}}
+  # Lineage is off by default; `make up-lineage` turns it on and points it at Marquez.
+  AIRFLOW__OPENLINEAGE__DISABLED: ${AIRFLOW_OPENLINEAGE_DISABLED:-true}
+  AIRFLOW__OPENLINEAGE__TRANSPORT: ${AIRFLOW_OPENLINEAGE_TRANSPORT:-}
   MOBILITY_EXECUTION_MODE: local
   MOBILITY_DATA_DIR: /opt/project/data
   LAKE_ROOT: /opt/project/data/lake
@@ -13,6 +15,11 @@ x-airflow-env: &airflow-env
   SOCRATA_APP_TOKEN: ${SOCRATA_APP_TOKEN:-}
   SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
   SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-4g}
+  # How much history each run pulls (keep small for a laptop / CI)
+  MTA_MAX_DAYS_PER_RUN: ${MTA_MAX_DAYS_PER_RUN:-7}
+  WEATHER_MAX_DAYS_PER_RUN: ${WEATHER_MAX_DAYS_PER_RUN:-31}
+  TLC_MAX_MONTHS_PER_RUN: ${TLC_MAX_MONTHS_PER_RUN:-2}
+  MOBILITY_TASK_RETRIES: ${MOBILITY_TASK_RETRIES:-3}
 
 services:
   postgres:
@@ -29,6 +36,9 @@ services:
 
   airflow:
     build: {context: ., dockerfile: docker/Dockerfile}
+    # Run as the host user so files written to the mounted ./data and ./dbt stay writable
+    # (set AIRFLOW_UID=$(id -u) on Linux; Docker Desktop on macOS maps ownership itself).
+    user: "${AIRFLOW_UID:-50000}:0"
     environment: *airflow-env
     command: >
       bash -c "airflow db migrate &&

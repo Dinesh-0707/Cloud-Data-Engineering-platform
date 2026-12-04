@@ -28,6 +28,8 @@ PROJECT_DIR = os.environ.get("MOBILITY_PROJECT_DIR", "/opt/project")
 DBT_BIN = os.environ.get("DBT_BIN", "/opt/dbt-venv/bin/dbt")
 DBT_TARGET = "databricks" if EXECUTION_MODE == "databricks" else "local"
 DATABRICKS_CONN_ID = "databricks_default"
+# Retries per task (CI lowers this so a broken task fails fast instead of backing off ~1h)
+RETRIES = int(os.environ.get("MOBILITY_TASK_RETRIES", "3"))
 
 GOLD_ASSETS = [
     Asset(f"mobility://gold/{name}")
@@ -49,7 +51,7 @@ def notify_failure(context) -> None:
 
 DEFAULT_ARGS = {
     "owner": "data-engineering",
-    "retries": 3,
+    "retries": RETRIES,
     "retry_delay": timedelta(minutes=2),
     "retry_exponential_backoff": True,
     "max_retry_delay": timedelta(minutes=30),
@@ -123,11 +125,13 @@ with DAG(
             with run_context(run_id):
                 return module.ingest(IngestContext.from_env(run_id=run_id)).to_dict()
 
-        @task(retries=5, retry_delay=timedelta(minutes=1))
+        api_retries = RETRIES + 2 if RETRIES else 0  # public APIs get extra attempts
+
+        @task(retries=api_retries, retry_delay=timedelta(minutes=1))
         def ingest_mta_ridership(run_id=None) -> dict:
             return _ingest("mta", run_id)
 
-        @task(retries=5, retry_delay=timedelta(minutes=1))
+        @task(retries=api_retries, retry_delay=timedelta(minutes=1))
         def ingest_weather(run_id=None) -> dict:
             return _ingest("weather", run_id)
 
@@ -171,7 +175,7 @@ with DAG(
         build_ops = dbt("dbt_build_ops", "build --select tag:ops", trigger_rule="all_done")
         freshness >> build >> build_ops
 
-    @task(retries=2)
+    @task(retries=min(RETRIES, 2))
     def refresh_powerbi() -> str:
         from mobility.logging_utils import configure_logging
         from mobility.publish.powerbi import refresh_dataset
@@ -181,9 +185,10 @@ with DAG(
 
     if EXECUTION_MODE == "databricks":
         cost_report = databricks_job("cost_report", "nyc-mobility-ops", trigger_rule="all_done",
-                                     retries=1)
+                                     retries=min(RETRIES, 1))
     else:
-        cost_report = spark_cli("cost_report", "cost-report", trigger_rule="all_done", retries=1)
+        cost_report = spark_cli("cost_report", "cost-report", trigger_rule="all_done",
+                                retries=min(RETRIES, 1))
 
     transform_end >> freshness
     build >> refresh_powerbi()

@@ -24,11 +24,15 @@ lint:  ## Ruff lint
 fmt:
 	$(BIN)/ruff check --fix src tests airflow jobs && $(BIN)/ruff format src tests airflow jobs
 
+export AIRFLOW_UID ?= $(shell id -u)
+
 up:  ## Start Airflow locally (http://localhost:8080)
+	mkdir -p data
 	docker compose up -d --build
 
 up-lineage:  ## Start Airflow + Marquez lineage UI (http://localhost:3000)
-	OPENLINEAGE_URL=http://marquez:5000 \
+	mkdir -p data
+	AIRFLOW_OPENLINEAGE_DISABLED=false OPENLINEAGE_URL=http://marquez:5000 \
 	AIRFLOW_OPENLINEAGE_TRANSPORT='{"type":"http","url":"http://marquez:5000"}' \
 	docker compose --profile lineage up -d --build
 
