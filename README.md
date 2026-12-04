@@ -209,6 +209,14 @@ ridership and 3 days of weather from the live APIs, plus one full TLC month (~3M
 The [e2e workflow](.github/workflows/e2e.yml) runs this on every push to `main` and weekly,
 which catches upstream API or schema changes. It writes the row counts to the job summary.
 
+### Docker smoke test
+
+The [docker workflow](.github/workflows/docker.yml) runs
+[`scripts/docker_smoke.sh`](scripts/docker_smoke.sh): `make up`, a wait for Airflow to
+report healthy, a check that both DAGs register with no import errors, then a run of the
+pipeline DAG through the scheduler. It passes only if every task succeeds, from ingest
+through dbt build and its tests.
+
 ---
 
 ## Repository layout
