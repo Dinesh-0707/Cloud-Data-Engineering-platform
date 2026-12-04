@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_subway_ridership
+    description: Subway ridership at source grain, with null-safe defaults.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [transit_hour, station_complex_id, payment_method, fare_class_category]
+    columns:
+      - name: transit_hour
+        data_tests: [not_null]
+      - name: station_complex_id
+        data_tests: [not_null]
+      - name: ridership
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range: {min_value: 0}
+
+  - name: stg_taxi_trips
+    description: Taxi trips enriched with payment type and rate code names.
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]
+      - name: pu_location_id
+        data_tests:
+          - relationships: {to: ref('stg_taxi_zones'), field: location_id, config: {severity: warn}}
+      - name: total_amount
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+
+  - name: stg_weather_hourly
+    columns:
+      - name: observed_hour
+        data_tests: [unique, not_null]
+      - name: weather_condition
+        data_tests:
+          - accepted_values:
+              values: [Clear, Cloudy, Fog, Rain, Snow, Thunderstorm, Other]
+
+  - name: stg_taxi_zones
+    columns:
+      - name: location_id
+        data_tests: [unique, not_null]

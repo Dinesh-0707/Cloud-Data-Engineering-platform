@@ -1,0 +1,49 @@
+# Pipeline configuration. ${VAR:-default} is resolved from the environment at load time,
+# so the same file drives local runs (LAKE_ROOT=./data/lake) and AWS (LAKE_ROOT=s3://bucket).
+project: nyc-mobility
+env: ${MOBILITY_ENV:-local}
+
+lake:
+  root: ${LAKE_ROOT:-./data/lake}
+
+catalog: ${MOBILITY_CATALOG:-}
+
+sources:
+  mta_ridership:
+    # MTA Subway Hourly Ridership (data.ny.gov, Socrata SODA API)
+    base_url: https://data.ny.gov/resource
+    dataset_id: ${MTA_DATASET_ID:-wujg-7c2s}
+    timestamp_field: transit_timestamp
+    page_size: 50000
+    initial_watermark: "2024-01-01T00:00:00"
+    max_days_per_run: 7
+    lag_hours: 24
+
+  weather:
+    # Open-Meteo historical archive (no API key, ~5 day publication lag)
+    base_url: https://archive-api.open-meteo.com/v1/archive
+    latitude: 40.7128
+    longitude: -74.0060
+    timezone: America/New_York
+    hourly: [temperature_2m, precipitation, snowfall, wind_speed_10m, weather_code]
+    initial_watermark: "2024-01-01"
+    max_days_per_run: 31
+    lag_days: 6
+
+  tlc_trips:
+    # NYC TLC trip record data: one Parquet file per service per month
+    base_url: https://d37ci6vzurychx.cloudfront.net/trip-data
+    services: [yellow]
+    initial_watermark: "2024-01"
+    max_months_per_run: 2
+    zone_lookup_url: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+
+quality:
+  # A micro-batch fails if more than this share of rows breaks an `error` rule.
+  max_error_ratio: 0.10
+
+cost:
+  tag_key: project
+  tag_value: nyc-mobility
+  monthly_budget_usd: 150
+  alert_threshold_pct: 80

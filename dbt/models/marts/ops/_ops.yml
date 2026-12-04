@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: rpt_pipeline_runs
+    description: One row per source per ingestion run (from run manifests). Power BI "Pipeline health" page.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source, run_id]
+    columns:
+      - name: run_id
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - accepted_values: {values: [loaded, up_to_date]}
+
+  - name: rpt_data_quality_daily
+    description: Daily quality-rule failure counts per dataset and rule.
+
+  - name: rpt_platform_cost_daily
+    description: Daily AWS + Databricks spend for resources tagged project=nyc-mobility.

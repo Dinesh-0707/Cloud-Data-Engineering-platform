@@ -1,0 +1,29 @@
+# Credentials come from environment variables only; nothing secret is committed.
+mobility:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+    # Local: dbt-spark in-process session, sharing the Delta warehouse + Hive metastore
+    # that the PySpark jobs write to (see src/mobility/spark/session.py).
+    local:
+      type: spark
+      method: session
+      host: NA
+      schema: default
+      threads: 1
+      server_side_parameters:
+        spark.jars.packages: "io.delta:delta-spark_2.13:4.0.0"
+        spark.sql.extensions: "io.delta.sql.DeltaSparkSessionExtension"
+        spark.sql.catalog.spark_catalog: "org.apache.spark.sql.delta.catalog.DeltaCatalog"
+        spark.sql.warehouse.dir: "{{ env_var('MOBILITY_DATA_DIR', '../data') }}/warehouse"
+        spark.hadoop.javax.jdo.option.ConnectionURL: "jdbc:derby:;databaseName={{ env_var('MOBILITY_DATA_DIR', '../data') }}/metastore_db;create=true"
+        spark.sql.session.timeZone: "UTC"
+
+    # Production: Databricks SQL warehouse, Unity Catalog `mobility` catalog.
+    databricks:
+      type: databricks
+      catalog: "{{ env_var('MOBILITY_CATALOG', 'mobility') }}"
+      schema: default
+      host: "{{ env_var('DATABRICKS_HOST', '') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH', '') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN', '') }}"
+      threads: 8

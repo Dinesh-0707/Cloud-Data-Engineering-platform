@@ -1,0 +1,32 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Cleansed, de-duplicated tables produced by the PySpark silver jobs.
+    schema: silver
+    loaded_at_field: _silver_updated_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 4, period: day}
+    tables:
+      - name: subway_ridership_hourly
+        description: MTA subway ridership per station complex, hour, payment method and fare class.
+      - name: taxi_trips
+        description: One row per yellow taxi trip (TLC), quality-checked.
+        freshness:
+          # TLC publishes monthly with ~2 month lag
+          warn_after: {count: 45, period: day}
+          error_after: {count: 75, period: day}
+      - name: weather_hourly
+        description: Hourly weather observations for NYC (Open-Meteo archive).
+      - name: taxi_zones
+        description: TLC taxi zone reference data.
+        freshness: null
+
+  - name: ops
+    description: Operational metadata written by the pipeline itself.
+    schema: ops
+    tables:
+      - name: ingestion_runs
+      - name: dq_results
+      - name: cost_daily

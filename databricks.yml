@@ -1,0 +1,43 @@
+# Databricks Asset Bundle: deploys the code and job definitions.
+#   databricks bundle deploy -t prod
+# Airflow triggers these jobs by name (DatabricksRunNowOperator).
+bundle:
+  name: nyc-mobility
+
+include:
+  - databricks/resources/*.yml
+
+sync:
+  include: [src/**, jobs/**]
+  exclude: [data/**, dbt/target/**, .venv/**]
+
+variables:
+  lake_root:
+    description: S3 URI of the lake bucket (Terraform output `lake_root`)
+  catalog:
+    default: mobility
+  node_type:
+    default: m6gd.xlarge
+  spark_version:
+    default: 16.4.x-scala2.12
+  alert_email:
+    default: data-engineering@example.com
+  cluster_policy_id:
+    description: Cluster policy from Terraform (output `cluster_policy_id`)
+  service_principal:
+    description: Application ID of the service principal prod jobs run as
+    default: ""
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: mobility_dev
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.service_principal}

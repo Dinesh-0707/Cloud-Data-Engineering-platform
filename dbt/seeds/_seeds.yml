@@ -1,0 +1,13 @@
+version: 2
+
+seeds:
+  - name: taxi_payment_types
+    description: TLC payment_type code lookup (TLC data dictionary).
+    columns:
+      - name: payment_type
+        data_tests: [unique, not_null]
+  - name: taxi_rate_codes
+    description: TLC RatecodeID lookup (TLC data dictionary).
+    columns:
+      - name: rate_code_id
+        data_tests: [unique, not_null]

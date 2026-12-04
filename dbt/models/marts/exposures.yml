@@ -1,0 +1,28 @@
+version: 2
+
+# Declares the Power BI report as a downstream consumer, so `dbt docs` lineage runs all
+# the way from raw sources to the dashboard and `dbt build --select +exposure:...` rebuilds
+# exactly what the report needs.
+exposures:
+  - name: nyc_mobility_dashboard
+    label: NYC Mobility Dashboard (Power BI)
+    type: dashboard
+    maturity: high
+    url: https://app.powerbi.com/groups/<workspace-id>/reports/<report-id>
+    description: >
+      Subway vs taxi demand by borough, weather impact, and pipeline health / cost pages.
+    depends_on:
+      - ref('fct_daily_mobility_by_borough')
+      - ref('fct_mobility_hourly_citywide')
+      - ref('fct_taxi_trips_hourly')
+      - ref('fct_subway_ridership_hourly')
+      - ref('dim_date')
+      - ref('dim_borough')
+      - ref('dim_taxi_zone')
+      - ref('dim_subway_station')
+      - ref('rpt_pipeline_runs')
+      - ref('rpt_data_quality_daily')
+      - ref('rpt_platform_cost_daily')
+    owner:
+      name: Data Engineering
+      email: data-engineering@example.com

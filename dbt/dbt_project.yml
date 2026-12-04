@@ -1,0 +1,43 @@
+name: mobility
+version: "1.0.0"
+config-version: 2
+profile: mobility
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # Late-arriving data: incremental models re-process this many days behind the
+  # current max timestamp on every run (merge makes the overlap idempotent).
+  incremental_lookback_days: 3
+  date_spine_start: "2022-01-01"
+  date_spine_end: "2027-12-31"
+
+models:
+  mobility:
+    +file_format: delta
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: gold
+      core:
+        +tags: ["gold", "powerbi"]
+      ops:
+        +tags: ["ops"]
+
+seeds:
+  mobility:
+    +schema: gold
+    +file_format: delta
+
+flags:
+  send_anonymous_usage_stats: false

@@ -1,0 +1,5 @@
+aws_region            = "us-east-1"
+env                   = "prod"
+databricks_host       = "https://dbc-xxxxxxxx-xxxx.cloud.databricks.com"
+monthly_budget_usd    = 150
+budget_alert_emails   = ["alerts@example.com"]

@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar dimension. Mark as the date table in Power BI.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: dim_borough
+    description: Conformed borough dimension shared by subway and taxi facts.
+    columns:
+      - name: borough_key
+        data_tests: [unique, not_null]
+      - name: borough
+        data_tests: [unique, not_null]
+
+  - name: dim_taxi_zone
+    description: TLC taxi zones with borough key.
+    columns:
+      - name: location_id
+        data_tests: [unique, not_null]
+      - name: borough_key
+        data_tests:
+          - relationships: {to: ref('dim_borough'), field: borough_key}
+
+  - name: dim_subway_station
+    description: Subway station complexes (latest attributes).
+    columns:
+      - name: station_complex_id
+        data_tests: [unique, not_null]
+
+  - name: fct_taxi_trips_hourly
+    description: Taxi activity per pickup hour, zone and service. Incremental (merge).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [pickup_hour, pu_location_id, service]
+      - dbt_utils.expression_is_true:
+          expression: "card_trips + cash_trips <= trips"
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+      - name: pu_location_id
+        data_tests:
+          - relationships: {to: ref('dim_taxi_zone'), field: location_id, config: {severity: warn}}
+      - name: trips
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 1}
+      - name: total_revenue
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+
+  - name: fct_subway_ridership_hourly
+    description: Subway ridership per hour and station complex. Incremental (merge).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [transit_hour, station_complex_id]
+      - dbt_utils.expression_is_true:
+          expression: "omny_ridership + metrocard_ridership <= ridership"
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+      - name: station_complex_id
+        data_tests:
+          - relationships: {to: ref('dim_subway_station'), field: station_complex_id}
+      - name: ridership
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+
+  - name: fct_daily_mobility_by_borough
+    description: Daily subway ridership vs taxi demand per borough, with daily weather.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [activity_date, borough]
+    columns:
+      - name: date_key
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_key}
+      - name: borough_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_borough'), field: borough_key}
+      - name: subway_share
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 1}
+
+  - name: fct_mobility_hourly_citywide
+    description: City-wide hourly subway ridership and taxi trips alongside hourly weather.
+    columns:
+      - name: activity_hour
+        data_tests: [unique, not_null]

@@ -1,0 +1,132 @@
+resources:
+  jobs:
+    mobility_spark:
+      name: nyc-mobility-spark
+      description: Bronze ingestion (Auto Loader) and silver cleansing / quality / MERGE.
+      max_concurrent_runs: 1
+      timeout_seconds: 7200
+      parameters:
+        - {name: run_id, default: manual}
+      email_notifications:
+        on_failure: ["${var.alert_email}"]
+      job_clusters:
+        - job_cluster_key: etl
+          # One job cluster shared by every task in the run.
+          new_cluster: &etl_cluster
+            spark_version: ${var.spark_version}
+            node_type_id: ${var.node_type}
+            autoscale: {min_workers: 1, max_workers: 4}
+            data_security_mode: SINGLE_USER
+            policy_id: ${var.cluster_policy_id}
+            aws_attributes:
+              # Spot workers + on-demand driver: much cheaper; losing a spot worker only
+              # slows the run, and task/Airflow retries cover the rare driver loss.
+              availability: SPOT_WITH_FALLBACK
+              first_on_demand: 1
+              spot_bid_price_percent: 100
+            spark_conf:
+              spark.sql.session.timeZone: UTC
+              spark.databricks.delta.optimizeWrite.enabled: "true"
+              spark.databricks.delta.autoCompact.enabled: "auto"
+            spark_env_vars:
+              MOBILITY_ENV: ${bundle.target}
+              MOBILITY_CATALOG: ${var.catalog}
+              LAKE_ROOT: ${var.lake_root}
+            custom_tags:
+              project: nyc-mobility
+              env: ${bundle.target}
+      tasks:
+        - task_key: bronze
+          job_cluster_key: etl
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          libraries: &libs
+            - pypi: {package: "pyyaml>=6.0"}
+            - pypi: {package: "requests>=2.31"}
+          spark_python_task:
+            python_file: ../../jobs/run.py
+            parameters: ["--run-id", "{{job.parameters.run_id}}", "bronze", "--source", "all"]
+
+        - task_key: silver_taxi_zones
+          depends_on: [{task_key: bronze}]
+          job_cluster_key: etl
+          libraries: *libs
+          spark_python_task:
+            python_file: ../../jobs/run.py
+            parameters: ["--run-id", "{{job.parameters.run_id}}", "silver", "--source", "taxi_zones"]
+
+        - task_key: silver_subway
+          depends_on: [{task_key: bronze}]
+          job_cluster_key: etl
+          max_retries: 2
+          libraries: *libs
+          spark_python_task:
+            python_file: ../../jobs/run.py
+            parameters: ["--run-id", "{{job.parameters.run_id}}", "silver", "--source", "subway_ridership_hourly"]
+
+        - task_key: silver_weather
+          depends_on: [{task_key: bronze}]
+          job_cluster_key: etl
+          libraries: *libs
+          spark_python_task:
+            python_file: ../../jobs/run.py
+            parameters: ["--run-id", "{{job.parameters.run_id}}", "silver", "--source", "weather_hourly"]
+
+        - task_key: silver_taxi_trips
+          depends_on: [{task_key: bronze}]
+          job_cluster_key: etl
+          max_retries: 2
+          libraries: *libs
+          spark_python_task:
+            python_file: ../../jobs/run.py
+            parameters: ["--run-id", "{{job.parameters.run_id}}", "silver", "--source", "taxi_trips"]
+
+    mobility_ops:
+      name: nyc-mobility-ops
+      description: Collect AWS + Databricks costs into ops.cost_daily and check the budget.
+      max_concurrent_runs: 1
+      parameters:
+        - {name: run_id, default: manual}
+      job_clusters:
+        - job_cluster_key: ops
+          new_cluster:
+            # Single node: the cost report is a few small queries.
+            spark_version: ${var.spark_version}
+            node_type_id: ${var.node_type}
+            num_workers: 0
+            data_security_mode: SINGLE_USER
+            spark_conf:
+              spark.master: "local[*]"
+              spark.databricks.cluster.profile: singleNode
+            spark_env_vars:
+              MOBILITY_ENV: ${bundle.target}
+              MOBILITY_CATALOG: ${var.catalog}
+              LAKE_ROOT: ${var.lake_root}
+            custom_tags:
+              project: nyc-mobility
+              env: ${bundle.target}
+              ResourceClass: SingleNode
+      tasks:
+        - task_key: cost_report
+          job_cluster_key: ops
+          libraries: *libs
+          spark_python_task:
+            python_file: ../../jobs/run.py
+            parameters: ["--run-id", "{{job.parameters.run_id}}", "cost-report"]
+
+    mobility_maintenance:
+      name: nyc-mobility-maintenance
+      description: Weekly OPTIMIZE / Z-ORDER / VACUUM of bronze and silver tables.
+      max_concurrent_runs: 1
+      parameters:
+        - {name: run_id, default: manual}
+      job_clusters:
+        - job_cluster_key: maint
+          new_cluster: *etl_cluster
+      tasks:
+        - task_key: optimize_vacuum
+          job_cluster_key: maint
+          libraries: *libs
+          spark_python_task:
+            python_file: ../../jobs/run.py
+            parameters: ["--run-id", "{{job.parameters.run_id}}", "maintain"]
