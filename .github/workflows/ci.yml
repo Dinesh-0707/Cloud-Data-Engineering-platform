@@ -39,9 +39,21 @@ jobs:
       - name: DAGs import without errors
         run: |
           python - <<'EOF'
-          from airflow.models import DagBag
-          bag = DagBag("airflow/dags", include_examples=False)
-          assert not bag.import_errors, bag.import_errors
+          import sys, traceback
+
+          def annotate(msg):  # surface the error as a GitHub annotation
+              print("::error title=DAG import::" + msg.replace("%", "%25").replace("\n", "%0A"))
+
+          try:
+              from airflow.models import DagBag
+              bag = DagBag("airflow/dags", include_examples=False)
+          except Exception:
+              annotate(traceback.format_exc()[-3000:])
+              sys.exit(1)
+          for path, err in bag.import_errors.items():
+              annotate(f"{path}: {str(err)[-3000:]}")
+          if bag.import_errors:
+              sys.exit(1)
           print(sorted(bag.dag_ids))
           EOF
 
@@ -52,5 +64,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-      - run: terraform fmt -check -recursive
-      - run: terraform init -backend=false && terraform validate
+      - name: terraform fmt
+        run: |
+          bad=$(terraform fmt -recursive -list=true -write=false)
+          for f in $bad; do
+            diff=$(terraform fmt -diff -write=false "$f" | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            echo "::error file=infra/terraform/$f,title=terraform fmt::$diff"
+          done
+          test -z "$bad"
+      - name: terraform validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate -no-color > validate.txt 2>&1 || {
+            echo "::error title=terraform validate::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' validate.txt)"
+            exit 1
+          }
