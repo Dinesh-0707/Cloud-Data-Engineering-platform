@@ -86,7 +86,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
 resource "aws_s3_bucket_policy" "tls_only" {
   bucket = aws_s3_bucket.lake.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Sid       = "DenyInsecureTransport"
       Effect    = "Deny"
@@ -100,9 +100,9 @@ resource "aws_s3_bucket_policy" "tls_only" {
 
 # Least-privilege identity for the ingestion tasks running on Airflow workers.
 resource "aws_iam_policy" "ingestion_writer" {
-  name   = "${var.project}-${var.env}-ingestion-writer"
+  name = "${var.project}-${var.env}-ingestion-writer"
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
         Effect   = "Allow"

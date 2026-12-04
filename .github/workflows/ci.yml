@@ -37,6 +37,7 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install "apache-airflow>=3.1,<4" apache-airflow-providers-databricks -e .
       - name: DAGs import without errors
+        env: {AIRFLOW__CORE__LOAD_EXAMPLES: "false"}
         run: |
           python - <<'EOF'
           import sys, traceback
@@ -46,7 +47,7 @@ jobs:
 
           try:
               from airflow.models import DagBag
-              bag = DagBag("airflow/dags", include_examples=False)
+              bag = DagBag("airflow/dags")
           except Exception:
               annotate(traceback.format_exc()[-3000:])
               sys.exit(1)
