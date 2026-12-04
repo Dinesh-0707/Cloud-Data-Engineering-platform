@@ -99,7 +99,12 @@ if [[ -n "$failed" ]]; then
     fi
     where=$(docker compose exec -T airflow bash -c \
       'id; ls -ld /opt/project /opt/project/data; find /opt/airflow/logs -name "*.log" | head -5' 2>&1 || true)
-    log="--- env ---"$'\n'"$where"$'\n--- error ---\n'"$log"
+    sched=$(docker compose logs airflow 2>&1 | grep -F "${task}" | grep -viE "heartbeat|rtif|xcoms" \
+              | sed 's/\x1b\[[0-9;]*m//g' | tail -12 || true)
+    tis=$(psql "select task_id, state, try_number, to_char(start_date,'HH24:MI:SS'),
+                to_char(end_date,'HH24:MI:SS'), coalesce(pool,'') from task_instance
+                where dag_id='$DAG' and run_id='$run' order by start_date nulls last" || true)
+    log="--- scheduler lines for $task ---"$'\n'"$sched"$'\n--- task instances in run ---\n'"$tis"$'\n--- manual re-run ---\n'"$(printf '%s' "$log" | tail -c 600)"
     report+="### $task ($run)"$'\n'"$log"$'\n'
   done <<< "$failed"
   fail "pipeline tasks failed" "$report"
