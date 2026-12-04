@@ -25,6 +25,11 @@ RUN python -m venv /opt/dbt-venv \
 USER airflow
 COPY --chown=airflow:root pyproject.toml README.md /opt/project/
 COPY --chown=airflow:root src /opt/project/src
+# Tasks run with /opt/project as working directory (Spark/Derby write derby.log there) and
+# may run as the host uid with gid 0, so the directory must be group-writable.
+USER root
+RUN chmod -R g+rwX /opt/project
+USER airflow
 RUN pip install --no-cache-dir -e "/opt/project[spark]" \
       apache-airflow-providers-databricks \
       apache-airflow-providers-openlineage

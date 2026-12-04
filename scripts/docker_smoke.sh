@@ -82,9 +82,19 @@ if [[ -n "$failed" ]]; then
   report=""
   while IFS='|' read -r run task; do
     [[ -n "$task" ]] || continue
-    log=$(docker compose exec -T airflow bash -c \
-      "f=\$(ls /opt/airflow/logs/dag_id=$DAG/run_id=$run/task_id=$task/attempt=*.log 2>/dev/null | tail -1); \
-       [ -n \"\$f\" ] && { grep -E 'Error|Exception|Caused by' \"\$f\" | grep -v '^\\s*at ' | head -12; echo ...; tail -c 1500 \"\$f\"; }" || true)
+    # find the task's latest attempt log wherever this Airflow version puts it
+    log=$(docker compose exec -T -e TASK="$task" airflow bash -c '
+      f=$(grep -rl --include="*.log" "" /opt/airflow/logs 2>/dev/null | grep "task_id=$TASK/" | sort | tail -1)
+      if [ -n "$f" ]; then
+        echo "log: $f"
+        grep -E "Error|Exception|Caused by|Traceback" "$f" | grep -v "^\s*at " | head -15
+        echo ...; tail -c 2500 "$f"
+      else
+        echo "no task log found; scheduler/standalone output:"
+      fi' || true)
+    if [[ "$log" == *"no task log found"* ]]; then
+      log+=$'\n'"$(docker compose logs --tail 60 airflow 2>&1)"
+    fi
     report+="### $task ($run)"$'\n'"$log"$'\n'
   done <<< "$failed"
   fail "pipeline tasks failed" "$report"
