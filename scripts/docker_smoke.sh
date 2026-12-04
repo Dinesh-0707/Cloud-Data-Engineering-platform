@@ -77,34 +77,19 @@ echo "::endgroup::"
 
 # ---- 5. verdict -------------------------------------------------------------------
 failed=$(psql "select run_id || '|' || task_id from task_instance
-               where dag_id='$DAG' and state in ('failed','upstream_failed')")
+               where dag_id='$DAG' and state = 'failed'")
 if [[ -n "$failed" ]]; then
   report=""
   while IFS='|' read -r run task; do
     [[ -n "$task" ]] || continue
-    # Re-run the failed step's command inside the container to capture its real error
-    case "$task" in
-      bronze.bronze_all)     cmd="mobility bronze --source all" ;;
-      silver.silver_*)       cmd="mobility silver --source ${task#silver.silver_}" ;;
-      gold.source_freshness) cmd="cd dbt && \$DBT_BIN deps -q && \$DBT_BIN source freshness --target local --profiles-dir ." ;;
-      gold.dbt_build*)       cmd="cd dbt && \$DBT_BIN deps -q && \$DBT_BIN build --target local --profiles-dir ." ;;
-      cost_report)           cmd="mobility cost-report" ;;
-      *)                     cmd="" ;;
-    esac
-    log="(no re-run command for $task)"
-    if [[ -n "$cmd" ]]; then
-      log=$(docker compose exec -T airflow bash -c "cd /opt/project && $cmd" 2>&1 || true)
-      log="$(printf '%s' "$log" | grep -E "Error|Exception|Caused by|Traceback|denied" \
-               | grep -v "^\s*at " | head -15 || true)"$'\n...\n'"$(printf '%s' "$log" | tail -c 1500)"
-    fi
-    where=$(docker compose exec -T airflow bash -c \
-      'id; ls -ld /opt/project /opt/project/data; find /opt/airflow/logs -name "*.log" | head -5' 2>&1 || true)
-    sched=$(docker compose logs airflow 2>&1 | grep -F "${task}" | grep -viE "heartbeat|rtif|xcoms" \
-              | sed 's/\x1b\[[0-9;]*m//g' | tail -12 || true)
-    tis=$(psql "select task_id, state, try_number, to_char(start_date,'HH24:MI:SS'),
-                to_char(end_date,'HH24:MI:SS'), coalesce(pool,'') from task_instance
-                where dag_id='$DAG' and run_id='$run' order by start_date nulls last" || true)
-    log="--- scheduler lines for $task ---"$'\n'"$sched"$'\n--- task instances in run ---\n'"$tis"$'\n--- manual re-run ---\n'"$(printf '%s' "$log" | tail -c 600)"
+    # The task's own log (attempt files live under dag_id=/run_id=/task_id=)
+    log=$(docker compose exec -T -e DAG="$DAG" -e RUN="$run" -e TASK="$task" airflow bash -c '
+      f=$(ls "/opt/airflow/logs/dag_id=$DAG/run_id=$RUN/task_id=$TASK/"attempt=*.log 2>/dev/null | tail -1)
+      [ -n "$f" ] || { echo "no log for $TASK in $RUN"; exit 0; }
+      sed "s/\x1b\[[0-9;]*m//g" "$f" > /tmp/task.log
+      grep -E "Error|Exception|Caused by|Traceback|denied|exit code" /tmp/task.log \
+        | grep -v "^\s*at " | head -20
+      echo ...; tail -c 1500 /tmp/task.log' 2>&1 || true)
     report+="### $task ($run)"$'\n'"$log"$'\n'
   done <<< "$failed"
   fail "pipeline tasks failed" "$report"
