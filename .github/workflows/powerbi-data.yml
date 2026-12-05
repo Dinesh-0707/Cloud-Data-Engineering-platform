@@ -1,0 +1,47 @@
+name: powerbi-data
+
+# Rebuilds the Power BI sample dataset (powerbi/data/*.csv) by running the real pipeline
+# on January 2024, and commits it back to the repository. Run manually from the Actions
+# tab; it also runs when the export code changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/build_powerbi_data.sh, scripts/export_gold.py,
+            .github/workflows/powerbi-data.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: powerbi-data
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: "17"}
+      - run: pip install -e ".[spark]" "dbt-core>=1.9,<2" "dbt-spark[session]>=1.9,<2"
+      - name: Run pipeline on January 2024 and export gold tables
+        run: |
+          set -o pipefail
+          bash scripts/build_powerbi_data.sh 2>&1 | tee build.log || {
+            msg=$( { grep -E "Error|Exception|Caused by" build.log | grep -v "^\s*at " | head -15 || true
+                     echo ...; tail -c 1500 build.log; } | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            echo "::error title=powerbi-data failed::$msg"
+            exit 1
+          }
+      - name: Commit dataset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add powerbi/data
+          if git diff --cached --quiet; then echo "Dataset unchanged"; exit 0; fi
+          git commit -m "data: refresh Power BI sample dataset (January 2024)"
+          git push

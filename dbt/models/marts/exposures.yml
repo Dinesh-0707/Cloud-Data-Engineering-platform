@@ -16,6 +16,8 @@ exposures:
       - ref('fct_mobility_hourly_citywide')
       - ref('fct_taxi_trips_hourly')
       - ref('fct_subway_ridership_hourly')
+      - ref('fct_subway_ridership_daily')
+      - ref('fct_taxi_trips_daily')
       - ref('dim_date')
       - ref('dim_borough')
       - ref('dim_taxi_zone')

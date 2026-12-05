@@ -93,3 +93,34 @@ models:
     columns:
       - name: activity_hour
         data_tests: [unique, not_null]
+
+  - name: fct_subway_ridership_daily
+    description: Subway ridership per day and station complex (Power BI Import grain).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [transit_date, station_complex_id]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+      - name: station_complex_id
+        data_tests:
+          - relationships: {to: ref('dim_subway_station'), field: station_complex_id}
+      - name: peak_hour
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 23}
+
+  - name: fct_taxi_trips_daily
+    description: Taxi activity per day, pickup zone and service (Power BI Import grain).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [pickup_date, pu_location_id, service]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+      - name: pu_location_id
+        data_tests:
+          - relationships: {to: ref('dim_taxi_zone'), field: location_id, config: {severity: warn}}

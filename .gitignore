@@ -26,3 +26,4 @@ infra/terraform/terraform.tfvars
 
 .env
 data-e2e/
+data-powerbi/
