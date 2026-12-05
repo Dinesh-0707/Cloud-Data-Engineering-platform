@@ -2,7 +2,7 @@ name: powerbi-data
 
 # Rebuilds the Power BI sample dataset (powerbi/data/*.csv) by running the real pipeline
 # on January 2024, and commits it back to the repository. Run manually from the Actions
-# tab; it also runs when the export code changes.
+# tab; it also runs when the export code changes or this file changes.
 on:
   workflow_dispatch:
   push:

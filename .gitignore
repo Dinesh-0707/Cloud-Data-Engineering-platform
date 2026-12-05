@@ -6,7 +6,7 @@ __pycache__/
 *.egg-info/
 
 # local lake, warehouse and metastore
-data/
+/data/
 spark-warehouse/
 metastore_db/
 derby.log
@@ -27,3 +27,10 @@ infra/terraform/terraform.tfvars
 .env
 data-e2e/
 data-powerbi/
+
+# Power BI
+powerbi/.schema-cache/
+powerbi/tools/TmdlCheck/bin/
+powerbi/tools/TmdlCheck/obj/
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
