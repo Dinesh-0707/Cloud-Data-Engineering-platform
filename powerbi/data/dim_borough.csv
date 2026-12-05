@@ -1,0 +1,8 @@
+borough_key,borough,is_nyc_borough
+1,Bronx,true
+2,Brooklyn,true
+3,EWR,false
+4,Manhattan,true
+5,Queens,true
+6,Staten Island,true
+7,Unknown,false

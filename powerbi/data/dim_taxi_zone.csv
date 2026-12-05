@@ -1,0 +1,266 @@
+location_id,zone,borough,borough_key,service_zone,is_airport
+1,Newark Airport,EWR,3,EWR,true
+2,Jamaica Bay,Queens,5,Boro Zone,false
+3,Allerton/Pelham Gardens,Bronx,1,Boro Zone,false
+4,Alphabet City,Manhattan,4,Yellow Zone,false
+5,Arden Heights,Staten Island,6,Boro Zone,false
+6,Arrochar/Fort Wadsworth,Staten Island,6,Boro Zone,false
+7,Astoria,Queens,5,Boro Zone,false
+8,Astoria Park,Queens,5,Boro Zone,false
+9,Auburndale,Queens,5,Boro Zone,false
+10,Baisley Park,Queens,5,Boro Zone,false
+11,Bath Beach,Brooklyn,2,Boro Zone,false
+12,Battery Park,Manhattan,4,Yellow Zone,false
+13,Battery Park City,Manhattan,4,Yellow Zone,false
+14,Bay Ridge,Brooklyn,2,Boro Zone,false
+15,Bay Terrace/Fort Totten,Queens,5,Boro Zone,false
+16,Bayside,Queens,5,Boro Zone,false
+17,Bedford,Brooklyn,2,Boro Zone,false
+18,Bedford Park,Bronx,1,Boro Zone,false
+19,Bellerose,Queens,5,Boro Zone,false
+20,Belmont,Bronx,1,Boro Zone,false
+21,Bensonhurst East,Brooklyn,2,Boro Zone,false
+22,Bensonhurst West,Brooklyn,2,Boro Zone,false
+23,Bloomfield/Emerson Hill,Staten Island,6,Boro Zone,false
+24,Bloomingdale,Manhattan,4,Yellow Zone,false
+25,Boerum Hill,Brooklyn,2,Boro Zone,false
+26,Borough Park,Brooklyn,2,Boro Zone,false
+27,Breezy Point/Fort Tilden/Riis Beach,Queens,5,Boro Zone,false
+28,Briarwood/Jamaica Hills,Queens,5,Boro Zone,false
+29,Brighton Beach,Brooklyn,2,Boro Zone,false
+30,Broad Channel,Queens,5,Boro Zone,false
+31,Bronx Park,Bronx,1,Boro Zone,false
+32,Bronxdale,Bronx,1,Boro Zone,false
+33,Brooklyn Heights,Brooklyn,2,Boro Zone,false
+34,Brooklyn Navy Yard,Brooklyn,2,Boro Zone,false
+35,Brownsville,Brooklyn,2,Boro Zone,false
+36,Bushwick North,Brooklyn,2,Boro Zone,false
+37,Bushwick South,Brooklyn,2,Boro Zone,false
+38,Cambria Heights,Queens,5,Boro Zone,false
+39,Canarsie,Brooklyn,2,Boro Zone,false
+40,Carroll Gardens,Brooklyn,2,Boro Zone,false
+41,Central Harlem,Manhattan,4,Boro Zone,false
+42,Central Harlem North,Manhattan,4,Boro Zone,false
+43,Central Park,Manhattan,4,Yellow Zone,false
+44,Charleston/Tottenville,Staten Island,6,Boro Zone,false
+45,Chinatown,Manhattan,4,Yellow Zone,false
+46,City Island,Bronx,1,Boro Zone,false
+47,Claremont/Bathgate,Bronx,1,Boro Zone,false
+48,Clinton East,Manhattan,4,Yellow Zone,false
+49,Clinton Hill,Brooklyn,2,Boro Zone,false
+50,Clinton West,Manhattan,4,Yellow Zone,false
+51,Co-Op City,Bronx,1,Boro Zone,false
+52,Cobble Hill,Brooklyn,2,Boro Zone,false
+53,College Point,Queens,5,Boro Zone,false
+54,Columbia Street,Brooklyn,2,Boro Zone,false
+55,Coney Island,Brooklyn,2,Boro Zone,false
+56,Corona,Queens,5,Boro Zone,false
+57,Corona,Queens,5,Boro Zone,false
+58,Country Club,Bronx,1,Boro Zone,false
+59,Crotona Park,Bronx,1,Boro Zone,false
+60,Crotona Park East,Bronx,1,Boro Zone,false
+61,Crown Heights North,Brooklyn,2,Boro Zone,false
+62,Crown Heights South,Brooklyn,2,Boro Zone,false
+63,Cypress Hills,Brooklyn,2,Boro Zone,false
+64,Douglaston,Queens,5,Boro Zone,false
+65,Downtown Brooklyn/MetroTech,Brooklyn,2,Boro Zone,false
+66,DUMBO/Vinegar Hill,Brooklyn,2,Boro Zone,false
+67,Dyker Heights,Brooklyn,2,Boro Zone,false
+68,East Chelsea,Manhattan,4,Yellow Zone,false
+69,East Concourse/Concourse Village,Bronx,1,Boro Zone,false
+70,East Elmhurst,Queens,5,Boro Zone,false
+71,East Flatbush/Farragut,Brooklyn,2,Boro Zone,false
+72,East Flatbush/Remsen Village,Brooklyn,2,Boro Zone,false
+73,East Flushing,Queens,5,Boro Zone,false
+74,East Harlem North,Manhattan,4,Boro Zone,false
+75,East Harlem South,Manhattan,4,Boro Zone,false
+76,East New York,Brooklyn,2,Boro Zone,false
+77,East New York/Pennsylvania Avenue,Brooklyn,2,Boro Zone,false
+78,East Tremont,Bronx,1,Boro Zone,false
+79,East Village,Manhattan,4,Yellow Zone,false
+80,East Williamsburg,Brooklyn,2,Boro Zone,false
+81,Eastchester,Bronx,1,Boro Zone,false
+82,Elmhurst,Queens,5,Boro Zone,false
+83,Elmhurst/Maspeth,Queens,5,Boro Zone,false
+84,Eltingville/Annadale/Prince's Bay,Staten Island,6,Boro Zone,false
+85,Erasmus,Brooklyn,2,Boro Zone,false
+86,Far Rockaway,Queens,5,Boro Zone,false
+87,Financial District North,Manhattan,4,Yellow Zone,false
+88,Financial District South,Manhattan,4,Yellow Zone,false
+89,Flatbush/Ditmas Park,Brooklyn,2,Boro Zone,false
+90,Flatiron,Manhattan,4,Yellow Zone,false
+91,Flatlands,Brooklyn,2,Boro Zone,false
+92,Flushing,Queens,5,Boro Zone,false
+93,Flushing Meadows-Corona Park,Queens,5,Boro Zone,false
+94,Fordham South,Bronx,1,Boro Zone,false
+95,Forest Hills,Queens,5,Boro Zone,false
+96,Forest Park/Highland Park,Queens,5,Boro Zone,false
+97,Fort Greene,Brooklyn,2,Boro Zone,false
+98,Fresh Meadows,Queens,5,Boro Zone,false
+99,Freshkills Park,Staten Island,6,Boro Zone,false
+100,Garment District,Manhattan,4,Yellow Zone,false
+101,Glen Oaks,Queens,5,Boro Zone,false
+102,Glendale,Queens,5,Boro Zone,false
+103,Governor's Island/Ellis Island/Liberty Island,Manhattan,4,Yellow Zone,false
+104,Governor's Island/Ellis Island/Liberty Island,Manhattan,4,Yellow Zone,false
+105,Governor's Island/Ellis Island/Liberty Island,Manhattan,4,Yellow Zone,false
+106,Gowanus,Brooklyn,2,Boro Zone,false
+107,Gramercy,Manhattan,4,Yellow Zone,false
+108,Gravesend,Brooklyn,2,Boro Zone,false
+109,Great Kills,Staten Island,6,Boro Zone,false
+110,Great Kills Park,Staten Island,6,Boro Zone,false
+111,Green-Wood Cemetery,Brooklyn,2,Boro Zone,false
+112,Greenpoint,Brooklyn,2,Boro Zone,false
+113,Greenwich Village North,Manhattan,4,Yellow Zone,false
+114,Greenwich Village South,Manhattan,4,Yellow Zone,false
+115,Grymes Hill/Clifton,Staten Island,6,Boro Zone,false
+116,Hamilton Heights,Manhattan,4,Boro Zone,false
+117,Hammels/Arverne,Queens,5,Boro Zone,false
+118,Heartland Village/Todt Hill,Staten Island,6,Boro Zone,false
+119,Highbridge,Bronx,1,Boro Zone,false
+120,Highbridge Park,Manhattan,4,Boro Zone,false
+121,Hillcrest/Pomonok,Queens,5,Boro Zone,false
+122,Hollis,Queens,5,Boro Zone,false
+123,Homecrest,Brooklyn,2,Boro Zone,false
+124,Howard Beach,Queens,5,Boro Zone,false
+125,Hudson Sq,Manhattan,4,Yellow Zone,false
+126,Hunts Point,Bronx,1,Boro Zone,false
+127,Inwood,Manhattan,4,Boro Zone,false
+128,Inwood Hill Park,Manhattan,4,Boro Zone,false
+129,Jackson Heights,Queens,5,Boro Zone,false
+130,Jamaica,Queens,5,Boro Zone,false
+131,Jamaica Estates,Queens,5,Boro Zone,false
+132,JFK Airport,Queens,5,Airports,true
+133,Kensington,Brooklyn,2,Boro Zone,false
+134,Kew Gardens,Queens,5,Boro Zone,false
+135,Kew Gardens Hills,Queens,5,Boro Zone,false
+136,Kingsbridge Heights,Bronx,1,Boro Zone,false
+137,Kips Bay,Manhattan,4,Yellow Zone,false
+138,LaGuardia Airport,Queens,5,Airports,true
+139,Laurelton,Queens,5,Boro Zone,false
+140,Lenox Hill East,Manhattan,4,Yellow Zone,false
+141,Lenox Hill West,Manhattan,4,Yellow Zone,false
+142,Lincoln Square East,Manhattan,4,Yellow Zone,false
+143,Lincoln Square West,Manhattan,4,Yellow Zone,false
+144,Little Italy/NoLiTa,Manhattan,4,Yellow Zone,false
+145,Long Island City/Hunters Point,Queens,5,Boro Zone,false
+146,Long Island City/Queens Plaza,Queens,5,Boro Zone,false
+147,Longwood,Bronx,1,Boro Zone,false
+148,Lower East Side,Manhattan,4,Yellow Zone,false
+149,Madison,Brooklyn,2,Boro Zone,false
+150,Manhattan Beach,Brooklyn,2,Boro Zone,false
+151,Manhattan Valley,Manhattan,4,Yellow Zone,false
+152,Manhattanville,Manhattan,4,Boro Zone,false
+153,Marble Hill,Manhattan,4,Boro Zone,false
+154,Marine Park/Floyd Bennett Field,Brooklyn,2,Boro Zone,false
+155,Marine Park/Mill Basin,Brooklyn,2,Boro Zone,false
+156,Mariners Harbor,Staten Island,6,Boro Zone,false
+157,Maspeth,Queens,5,Boro Zone,false
+158,Meatpacking/West Village West,Manhattan,4,Yellow Zone,false
+159,Melrose South,Bronx,1,Boro Zone,false
+160,Middle Village,Queens,5,Boro Zone,false
+161,Midtown Center,Manhattan,4,Yellow Zone,false
+162,Midtown East,Manhattan,4,Yellow Zone,false
+163,Midtown North,Manhattan,4,Yellow Zone,false
+164,Midtown South,Manhattan,4,Yellow Zone,false
+165,Midwood,Brooklyn,2,Boro Zone,false
+166,Morningside Heights,Manhattan,4,Boro Zone,false
+167,Morrisania/Melrose,Bronx,1,Boro Zone,false
+168,Mott Haven/Port Morris,Bronx,1,Boro Zone,false
+169,Mount Hope,Bronx,1,Boro Zone,false
+170,Murray Hill,Manhattan,4,Yellow Zone,false
+171,Murray Hill-Queens,Queens,5,Boro Zone,false
+172,New Dorp/Midland Beach,Staten Island,6,Boro Zone,false
+173,North Corona,Queens,5,Boro Zone,false
+174,Norwood,Bronx,1,Boro Zone,false
+175,Oakland Gardens,Queens,5,Boro Zone,false
+176,Oakwood,Staten Island,6,Boro Zone,false
+177,Ocean Hill,Brooklyn,2,Boro Zone,false
+178,Ocean Parkway South,Brooklyn,2,Boro Zone,false
+179,Old Astoria,Queens,5,Boro Zone,false
+180,Ozone Park,Queens,5,Boro Zone,false
+181,Park Slope,Brooklyn,2,Boro Zone,false
+182,Parkchester,Bronx,1,Boro Zone,false
+183,Pelham Bay,Bronx,1,Boro Zone,false
+184,Pelham Bay Park,Bronx,1,Boro Zone,false
+185,Pelham Parkway,Bronx,1,Boro Zone,false
+186,Penn Station/Madison Sq West,Manhattan,4,Yellow Zone,false
+187,Port Richmond,Staten Island,6,Boro Zone,false
+188,Prospect-Lefferts Gardens,Brooklyn,2,Boro Zone,false
+189,Prospect Heights,Brooklyn,2,Boro Zone,false
+190,Prospect Park,Brooklyn,2,Boro Zone,false
+191,Queens Village,Queens,5,Boro Zone,false
+192,Queensboro Hill,Queens,5,Boro Zone,false
+193,Queensbridge/Ravenswood,Queens,5,Boro Zone,false
+194,Randalls Island,Manhattan,4,Yellow Zone,false
+195,Red Hook,Brooklyn,2,Boro Zone,false
+196,Rego Park,Queens,5,Boro Zone,false
+197,Richmond Hill,Queens,5,Boro Zone,false
+198,Ridgewood,Queens,5,Boro Zone,false
+199,Rikers Island,Bronx,1,Boro Zone,false
+200,Riverdale/North Riverdale/Fieldston,Bronx,1,Boro Zone,false
+201,Rockaway Park,Queens,5,Boro Zone,false
+202,Roosevelt Island,Manhattan,4,Boro Zone,false
+203,Rosedale,Queens,5,Boro Zone,false
+204,Rossville/Woodrow,Staten Island,6,Boro Zone,false
+205,Saint Albans,Queens,5,Boro Zone,false
+206,Saint George/New Brighton,Staten Island,6,Boro Zone,false
+207,Saint Michaels Cemetery/Woodside,Queens,5,Boro Zone,false
+208,Schuylerville/Edgewater Park,Bronx,1,Boro Zone,false
+209,Seaport,Manhattan,4,Yellow Zone,false
+210,Sheepshead Bay,Brooklyn,2,Boro Zone,false
+211,SoHo,Manhattan,4,Yellow Zone,false
+212,Soundview/Bruckner,Bronx,1,Boro Zone,false
+213,Soundview/Castle Hill,Bronx,1,Boro Zone,false
+214,South Beach/Dongan Hills,Staten Island,6,Boro Zone,false
+215,South Jamaica,Queens,5,Boro Zone,false
+216,South Ozone Park,Queens,5,Boro Zone,false
+217,South Williamsburg,Brooklyn,2,Boro Zone,false
+218,Springfield Gardens North,Queens,5,Boro Zone,false
+219,Springfield Gardens South,Queens,5,Boro Zone,false
+220,Spuyten Duyvil/Kingsbridge,Bronx,1,Boro Zone,false
+221,Stapleton,Staten Island,6,Boro Zone,false
+222,Starrett City,Brooklyn,2,Boro Zone,false
+223,Steinway,Queens,5,Boro Zone,false
+224,Stuy Town/Peter Cooper Village,Manhattan,4,Yellow Zone,false
+225,Stuyvesant Heights,Brooklyn,2,Boro Zone,false
+226,Sunnyside,Queens,5,Boro Zone,false
+227,Sunset Park East,Brooklyn,2,Boro Zone,false
+228,Sunset Park West,Brooklyn,2,Boro Zone,false
+229,Sutton Place/Turtle Bay North,Manhattan,4,Yellow Zone,false
+230,Times Sq/Theatre District,Manhattan,4,Yellow Zone,false
+231,TriBeCa/Civic Center,Manhattan,4,Yellow Zone,false
+232,Two Bridges/Seward Park,Manhattan,4,Yellow Zone,false
+233,UN/Turtle Bay South,Manhattan,4,Yellow Zone,false
+234,Union Sq,Manhattan,4,Yellow Zone,false
+235,University Heights/Morris Heights,Bronx,1,Boro Zone,false
+236,Upper East Side North,Manhattan,4,Yellow Zone,false
+237,Upper East Side South,Manhattan,4,Yellow Zone,false
+238,Upper West Side North,Manhattan,4,Yellow Zone,false
+239,Upper West Side South,Manhattan,4,Yellow Zone,false
+240,Van Cortlandt Park,Bronx,1,Boro Zone,false
+241,Van Cortlandt Village,Bronx,1,Boro Zone,false
+242,Van Nest/Morris Park,Bronx,1,Boro Zone,false
+243,Washington Heights North,Manhattan,4,Boro Zone,false
+244,Washington Heights South,Manhattan,4,Boro Zone,false
+245,West Brighton,Staten Island,6,Boro Zone,false
+246,West Chelsea/Hudson Yards,Manhattan,4,Yellow Zone,false
+247,West Concourse,Bronx,1,Boro Zone,false
+248,West Farms/Bronx River,Bronx,1,Boro Zone,false
+249,West Village,Manhattan,4,Yellow Zone,false
+250,Westchester Village/Unionport,Bronx,1,Boro Zone,false
+251,Westerleigh,Staten Island,6,Boro Zone,false
+252,Whitestone,Queens,5,Boro Zone,false
+253,Willets Point,Queens,5,Boro Zone,false
+254,Williamsbridge/Olinville,Bronx,1,Boro Zone,false
+255,Williamsburg (North Side),Brooklyn,2,Boro Zone,false
+256,Williamsburg (South Side),Brooklyn,2,Boro Zone,false
+257,Windsor Terrace,Brooklyn,2,Boro Zone,false
+258,Woodhaven,Queens,5,Boro Zone,false
+259,Woodlawn/Wakefield,Bronx,1,Boro Zone,false
+260,Woodside,Queens,5,Boro Zone,false
+261,World Trade Center,Manhattan,4,Yellow Zone,false
+262,Yorkville East,Manhattan,4,Yellow Zone,false
+263,Yorkville West,Manhattan,4,Yellow Zone,false
+264,N/A,Unknown,7,N/A,false
+265,Outside of NYC,Unknown,7,N/A,false
