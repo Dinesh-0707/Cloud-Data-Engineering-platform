@@ -1,0 +1,123 @@
+/// Subway ridership per day and station complex.
+table fct_subway_ridership_daily
+	lineageTag: f0eeea5c-b8ec-5758-a254-22ea641eb0c2
+
+	measure 'Station Ridership' = SUM(fct_subway_ridership_daily[ridership])
+		formatString: #,0
+		displayFolder: Stations
+		lineageTag: bab41600-c519-5b86-8fe0-9ca3f485f21a
+
+	column transit_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 6456b58d-7c25-564b-89d9-e13beac9979c
+		summarizeBy: none
+		sourceColumn: transit_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cf38a1db-2b1b-5a9f-8758-f97bcf00313d
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column station_complex_id
+		dataType: string
+		isHidden
+		lineageTag: 550c715f-a8b8-5835-8554-f2df59784dd5
+		summarizeBy: none
+		sourceColumn: station_complex_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column ridership
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0577eb21-15dc-51ec-ab5d-c3906a6224bb
+		summarizeBy: sum
+		sourceColumn: ridership
+
+		annotation SummarizationSetBy = Automatic
+
+	column transfers
+		dataType: int64
+		formatString: #,0
+		lineageTag: f79372af-7385-5c77-9d28-8222ff1445d9
+		summarizeBy: sum
+		sourceColumn: transfers
+
+		annotation SummarizationSetBy = Automatic
+
+	column omny_ridership
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7213b6ad-c56a-5892-b171-adae7d380bde
+		summarizeBy: sum
+		sourceColumn: omny_ridership
+
+		annotation SummarizationSetBy = Automatic
+
+	column metrocard_ridership
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7f27c289-3be2-51a9-b4e6-6462469478fa
+		summarizeBy: sum
+		sourceColumn: metrocard_ridership
+
+		annotation SummarizationSetBy = Automatic
+
+	column reduced_fare_ridership
+		dataType: int64
+		formatString: #,0
+		lineageTag: 840db7c8-4c5b-5090-9b82-3a1fea50e515
+		summarizeBy: sum
+		sourceColumn: reduced_fare_ridership
+
+		annotation SummarizationSetBy = Automatic
+
+	column peak_hour
+		dataType: int64
+		formatString: 0
+		lineageTag: a07e4eeb-ea2c-5e39-9eb2-0b3eeee53d2e
+		summarizeBy: none
+		sourceColumn: peak_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_subway_ridership_daily = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "fct_subway_ridership_daily.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"transit_date", type date},
+							{"date_key", Int64.Type},
+							{"station_complex_id", type text},
+							{"ridership", Int64.Type},
+							{"transfers", Int64.Type},
+							{"omny_ridership", Int64.Type},
+							{"metrocard_ridership", Int64.Type},
+							{"reduced_fare_ridership", Int64.Type},
+							{"peak_hour", Int64.Type}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table

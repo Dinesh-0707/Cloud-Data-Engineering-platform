@@ -1,0 +1,134 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "6c5c78ee0a34531b9859",
+  "position": {
+    "x": 650,
+    "y": 370,
+    "z": 3000,
+    "height": 330,
+    "width": 610,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_taxi_zone"
+                    }
+                  },
+                  "Property": "zone"
+                }
+              },
+              "queryRef": "dim_taxi_zone.zone",
+              "nativeQueryRef": "zone"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_taxi_zone"
+                    }
+                  },
+                  "Property": "borough"
+                }
+              },
+              "queryRef": "dim_taxi_zone.borough",
+              "nativeQueryRef": "borough"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_taxi_trips_daily"
+                    }
+                  },
+                  "Property": "Zone Taxi Trips"
+                }
+              },
+              "queryRef": "fct_taxi_trips_daily.Zone Taxi Trips",
+              "nativeQueryRef": "Zone Taxi Trips"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_taxi_trips_daily"
+                    }
+                  },
+                  "Property": "Zone Revenue"
+                }
+              },
+              "queryRef": "fct_taxi_trips_daily.Zone Revenue",
+              "nativeQueryRef": "Zone Revenue"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_taxi_trips_daily"
+                    }
+                  },
+                  "Property": "Avg Tip %"
+                }
+              },
+              "queryRef": "fct_taxi_trips_daily.Avg Tip %",
+              "nativeQueryRef": "Avg Tip %"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fct_taxi_trips_daily"
+                  }
+                },
+                "Property": "Zone Taxi Trips"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pickup zones'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,84 @@
+/// TLC taxi zones.
+table dim_taxi_zone
+	lineageTag: 1ebb5cb8-a807-54bf-b82e-5a0d129bccf9
+
+	column location_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 21067e83-4bd3-5522-97cc-a5703621d886
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone
+		dataType: string
+		lineageTag: ddb266ef-09e5-54fe-8563-eb67304925cb
+		summarizeBy: none
+		sourceColumn: zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column borough
+		dataType: string
+		lineageTag: c6b028a6-bb7e-53c5-9a69-9bd1d1742cc7
+		summarizeBy: none
+		sourceColumn: borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column borough_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9b5440db-8b94-52d5-bc48-2931ba880173
+		summarizeBy: none
+		sourceColumn: borough_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column service_zone
+		dataType: string
+		lineageTag: 8035d267-6f6d-559f-b1cf-c4100a77a8ef
+		summarizeBy: none
+		sourceColumn: service_zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_airport
+		dataType: boolean
+		lineageTag: 96ccc779-6fca-577e-8122-ab6b4cafec95
+		summarizeBy: none
+		sourceColumn: is_airport
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_taxi_zone = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "dim_taxi_zone.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"location_id", Int64.Type},
+							{"zone", type text},
+							{"borough", type text},
+							{"borough_key", Int64.Type},
+							{"service_zone", type text},
+							{"is_airport", type logical}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table

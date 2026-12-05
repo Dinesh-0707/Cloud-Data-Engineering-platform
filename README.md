@@ -67,7 +67,7 @@ flowchart LR
 | dbt analytical models | star schema: 4 dims, 4 facts, 3 ops reports, seeds, 40+ tests, exposure for the Power BI dashboard |
 | Airflow orchestration | [`airflow/dags/nyc_mobility_pipeline.py`](airflow/dags/nyc_mobility_pipeline.py) (daily) + weekly maintenance DAG |
 | Data quality | row-level rules with quarantine and a batch failure threshold ([`quality/`](src/mobility/quality)), dbt tests, source freshness, reconciliation and volume-anomaly tests |
-| Power BI | gold tables via Databricks SQL, [`powerbi/`](powerbi) (model, DAX measures, refresh automation) |
+| Power BI | ready-to-open Power BI project in [`powerbi/`](powerbi): star-schema semantic model (TMDL) with 27 DAX measures, 5 report pages (PBIR), and real January 2024 gold data. Validated in CI against Microsoft's schemas and Tabular Object Model; refreshed by Airflow after `dbt build` |
 | **Incremental processing** | ingestion watermarks → Auto Loader / file-stream checkpoints → Delta change stream + MERGE → dbt incremental merge with a late-data lookback |
 | **Automated retries** | HTTP backoff with jitter + Retry-After; Airflow exponential retries; Databricks task retries |
 | **Logging** | structured JSON logs carrying `run_id`, durations and row counts ([`logging_utils.py`](src/mobility/logging_utils.py)); run manifests → `ops.ingestion_runs` |

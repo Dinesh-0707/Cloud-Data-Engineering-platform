@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "5f6d4063cbd55d7ca473",
+  "position": {
+    "x": 650,
+    "y": 150,
+    "z": 6000,
+    "height": 270,
+    "width": 610,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_mobility_hourly_citywide"
+                    }
+                  },
+                  "Property": "weather_condition"
+                }
+              },
+              "queryRef": "fct_mobility_hourly_citywide.weather_condition",
+              "nativeQueryRef": "weather_condition"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_mobility_hourly_citywide"
+                    }
+                  },
+                  "Property": "Avg Hourly Subway Ridership"
+                }
+              },
+              "queryRef": "fct_mobility_hourly_citywide.Avg Hourly Subway Ridership",
+              "nativeQueryRef": "Avg Hourly Subway Ridership"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fct_mobility_hourly_citywide"
+                  }
+                },
+                "Property": "Avg Hourly Subway Ridership"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Avg subway ridership per hour by weather'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

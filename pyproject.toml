@@ -38,3 +38,7 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Report/model spec: DAX expressions and descriptions read better unwrapped
+"powerbi/build_pbip.py" = ["E501"]

@@ -1,0 +1,25 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder", "dim_date", "dim_borough", "dim_taxi_zone", "dim_subway_station", "fct_daily_mobility_by_borough", "fct_mobility_hourly_citywide", "fct_subway_ridership_daily", "fct_taxi_trips_daily", "rpt_pipeline_runs", "rpt_data_quality_daily", "rpt_platform_cost_daily"]
+
+ref table dim_date
+ref table dim_borough
+ref table dim_taxi_zone
+ref table dim_subway_station
+ref table fct_daily_mobility_by_borough
+ref table fct_mobility_hourly_citywide
+ref table fct_subway_ridership_daily
+ref table fct_taxi_trips_daily
+ref table rpt_pipeline_runs
+ref table rpt_data_quality_daily
+ref table rpt_platform_cost_daily
+

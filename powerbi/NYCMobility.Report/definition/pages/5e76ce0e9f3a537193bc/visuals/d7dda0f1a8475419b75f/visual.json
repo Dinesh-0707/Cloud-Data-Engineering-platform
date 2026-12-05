@@ -1,0 +1,116 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "d7dda0f1a8475419b75f",
+  "position": {
+    "x": 20,
+    "y": 150,
+    "z": 5000,
+    "height": 260,
+    "width": 1240,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rpt_pipeline_runs"
+                    }
+                  },
+                  "Property": "source"
+                }
+              },
+              "queryRef": "rpt_pipeline_runs.source",
+              "nativeQueryRef": "source"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rpt_pipeline_runs"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "rpt_pipeline_runs.status",
+              "nativeQueryRef": "status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rpt_pipeline_runs"
+                    }
+                  },
+                  "Property": "window_start"
+                }
+              },
+              "queryRef": "rpt_pipeline_runs.window_start",
+              "nativeQueryRef": "window_start"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rpt_pipeline_runs"
+                    }
+                  },
+                  "Property": "window_end"
+                }
+              },
+              "queryRef": "rpt_pipeline_runs.window_end",
+              "nativeQueryRef": "window_end"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rpt_pipeline_runs"
+                    }
+                  },
+                  "Property": "Records Ingested"
+                }
+              },
+              "queryRef": "rpt_pipeline_runs.Records Ingested",
+              "nativeQueryRef": "Records Ingested"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Ingestion runs'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

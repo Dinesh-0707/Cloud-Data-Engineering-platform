@@ -1,0 +1,11 @@
+/// Folder containing the exported gold CSV files (must end with a backslash)
+expression DataFolder =
+		"C:\Projects\Cloud-Data-Engineering-platform\powerbi\data\" meta [
+			IsParameterQuery = true,
+			Type = "Text",
+			IsParameterQueryRequired = true
+		]
+	lineageTag: 2f7d2492-6fef-5c09-8516-44102202826b
+
+	annotation PBI_ResultType = Text
+

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "69b1ead0a5325ade9dc1",
+  "position": {
+    "x": 20,
+    "y": 150,
+    "z": 5000,
+    "height": 270,
+    "width": 610,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_mobility_hourly_citywide"
+                    }
+                  },
+                  "Property": "weather_condition"
+                }
+              },
+              "queryRef": "fct_mobility_hourly_citywide.weather_condition",
+              "nativeQueryRef": "weather_condition"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_mobility_hourly_citywide"
+                    }
+                  },
+                  "Property": "Avg Hourly Taxi Trips"
+                }
+              },
+              "queryRef": "fct_mobility_hourly_citywide.Avg Hourly Taxi Trips",
+              "nativeQueryRef": "Avg Hourly Taxi Trips"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fct_mobility_hourly_citywide"
+                  }
+                },
+                "Property": "Avg Hourly Taxi Trips"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Avg taxi trips per hour by weather'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

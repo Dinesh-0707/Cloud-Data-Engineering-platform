@@ -1,0 +1,174 @@
+/// Taxi trips per day, pickup zone and service.
+table fct_taxi_trips_daily
+	lineageTag: 327143f7-1504-565c-96f6-334b5de59235
+
+	measure 'Zone Taxi Trips' = SUM(fct_taxi_trips_daily[trips])
+		formatString: #,0
+		displayFolder: Zones
+		lineageTag: 21ede0dd-dadd-52f1-ad09-840962fb28c0
+
+	measure 'Zone Revenue' = SUM(fct_taxi_trips_daily[total_revenue])
+		formatString: \$#,0
+		displayFolder: Zones
+		lineageTag: b334296e-e0fb-5c13-8024-5dc537938de1
+
+	/// Tips as a share of the metered fare.
+	measure 'Avg Tip %' = DIVIDE(SUM(fct_taxi_trips_daily[tip_amount]), SUM(fct_taxi_trips_daily[fare_amount]))
+		formatString: 0.0%
+		displayFolder: Zones
+		lineageTag: ef895afc-0372-562c-b8de-c8b974bd776f
+
+	column pickup_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 70c90a32-2907-59a6-8f86-d6af3e9f8a75
+		summarizeBy: none
+		sourceColumn: pickup_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 831184e2-e08c-5b98-ad0a-418cd9a265b2
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pu_location_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0ca014c6-e14c-513b-9ff4-53843f4f0432
+		summarizeBy: none
+		sourceColumn: pu_location_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column service
+		dataType: string
+		lineageTag: 6e90a895-c175-5c2e-9d1f-855ba5172968
+		summarizeBy: none
+		sourceColumn: service
+
+		annotation SummarizationSetBy = Automatic
+
+	column trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 104cd748-d39e-5cc8-9b5a-3e690bcf7d34
+		summarizeBy: sum
+		sourceColumn: trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column passengers
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7704ab8e-178a-53b8-9c75-352028627754
+		summarizeBy: sum
+		sourceColumn: passengers
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_distance_mi
+		dataType: double
+		formatString: #,0.00
+		lineageTag: d883133e-87b7-52c3-95b3-7bd698e9376a
+		summarizeBy: sum
+		sourceColumn: total_distance_mi
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_duration_min
+		dataType: double
+		formatString: #,0.00
+		lineageTag: bef44c83-1799-5990-a7c3-e8cbe0a1a948
+		summarizeBy: sum
+		sourceColumn: total_duration_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column fare_amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 2745a04f-35e4-5571-9b9a-17d2df61a5ef
+		summarizeBy: sum
+		sourceColumn: fare_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column tip_amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 45777ed1-e817-59cd-8835-2826bc7312db
+		summarizeBy: sum
+		sourceColumn: tip_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_revenue
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 588c2bcd-14a4-5cb2-885e-70311dab5516
+		summarizeBy: sum
+		sourceColumn: total_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+	column card_trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 42ad498a-4264-5d59-b0a4-70c29db0113c
+		summarizeBy: sum
+		sourceColumn: card_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column cash_trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2a3840ff-716f-5355-abea-47c11b5f92af
+		summarizeBy: sum
+		sourceColumn: cash_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_taxi_trips_daily = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "fct_taxi_trips_daily.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"pickup_date", type date},
+							{"date_key", Int64.Type},
+							{"pu_location_id", Int64.Type},
+							{"service", type text},
+							{"trips", Int64.Type},
+							{"passengers", Int64.Type},
+							{"total_distance_mi", type number},
+							{"total_duration_min", type number},
+							{"fare_amount", type number},
+							{"tip_amount", type number},
+							{"total_revenue", type number},
+							{"card_trips", Int64.Type},
+							{"cash_trips", Int64.Type}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table

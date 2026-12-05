@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "19a58499c8a453d2814d",
+  "position": {
+    "x": 20,
+    "y": 440,
+    "z": 7000,
+    "height": 260,
+    "width": 1240,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_mobility_hourly_citywide"
+                    }
+                  },
+                  "Property": "hour_of_day"
+                }
+              },
+              "queryRef": "fct_mobility_hourly_citywide.hour_of_day",
+              "nativeQueryRef": "hour_of_day"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_mobility_hourly_citywide"
+                    }
+                  },
+                  "Property": "Avg Hourly Taxi Trips"
+                }
+              },
+              "queryRef": "fct_mobility_hourly_citywide.Avg Hourly Taxi Trips",
+              "nativeQueryRef": "Avg Hourly Taxi Trips"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_mobility_hourly_citywide"
+                    }
+                  },
+                  "Property": "is_wet_hour"
+                }
+              },
+              "queryRef": "fct_mobility_hourly_citywide.is_wet_hour",
+              "nativeQueryRef": "is_wet_hour"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Taxi trips by hour of day: wet (True) vs dry (False) hours'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

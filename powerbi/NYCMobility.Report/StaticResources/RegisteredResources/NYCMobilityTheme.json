@@ -1,0 +1,18 @@
+{
+  "name": "NYC Mobility",
+  "dataColors": [
+    "#0039A6",
+    "#FCCC0A",
+    "#00933C",
+    "#EE352E",
+    "#FF6319",
+    "#B933AD",
+    "#6CBE45",
+    "#808183",
+    "#996633",
+    "#00ADD0"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#0039A6"
+}

@@ -1,0 +1,107 @@
+/// MTA subway station complexes.
+table dim_subway_station
+	lineageTag: b1abc5a1-62f6-5b46-9c45-6a7cce5c4522
+
+	column station_complex_id
+		dataType: string
+		lineageTag: a8a31ba1-32b4-5136-add3-7656e5fb0ddb
+		summarizeBy: none
+		sourceColumn: station_complex_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column station_complex
+		dataType: string
+		lineageTag: 4fa5f79c-73fe-5276-9e13-420514969654
+		summarizeBy: none
+		sourceColumn: station_complex
+
+		annotation SummarizationSetBy = Automatic
+
+	column borough
+		dataType: string
+		lineageTag: 19da2e1c-f935-5a13-843b-ec1251bdb16a
+		summarizeBy: none
+		sourceColumn: borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 771c8e61-549a-5f95-897c-5a31a43ee510
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column longitude
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e1566810-77f2-5d5a-8cd1-be6bc57c086c
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_seen_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: c009ed61-d78e-55c9-a79a-d8973ed8a6fb
+		summarizeBy: none
+		sourceColumn: first_seen_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_seen_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 1e0bc970-34e2-5764-9701-39f8b2615539
+		summarizeBy: none
+		sourceColumn: last_seen_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column borough_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 45feca12-db80-5243-9e1f-345af8782e40
+		summarizeBy: none
+		sourceColumn: borough_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_subway_station = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "dim_subway_station.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"station_complex_id", type text},
+							{"station_complex", type text},
+							{"borough", type text},
+							{"latitude", type number},
+							{"longitude", type number},
+							{"first_seen_date", type date},
+							{"last_seen_date", type date},
+							{"borough_key", Int64.Type}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table

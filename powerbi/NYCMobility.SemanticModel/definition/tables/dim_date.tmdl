@@ -1,0 +1,138 @@
+/// Calendar (marked as date table).
+table dim_date
+	lineageTag: 26681ffd-2aff-5109-81dd-97beb9ad7f9a
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 939ec188-86f4-5fbf-ab92-e8eee3a0ec63
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_day
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 01c6f6e0-b89d-5ce6-97fd-b94fea9f8682
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: f37cd93c-728e-580b-b21d-4b6abc8afb19
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: e68c09fc-f926-536a-b62d-25043464fe0b
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: 7a68cb24-3771-531c-a02f-de4c8de498f8
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: b3cb395a-7364-55c8-9f9d-fbeb53ed65ea
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_month
+		dataType: string
+		lineageTag: 330d45de-71e3-5b5c-bd1c-f4075030fa0f
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column iso_week
+		dataType: int64
+		formatString: 0
+		lineageTag: a2cadfa3-b7a0-5e15-bbf0-f301830b8ecb
+		summarizeBy: none
+		sourceColumn: iso_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_of_week
+		dataType: int64
+		formatString: 0
+		lineageTag: 9e7be617-56b0-58da-9daf-c2137c61b482
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name
+		dataType: string
+		lineageTag: 35ef8fa5-62e2-516d-88c8-9212d224de56
+		summarizeBy: none
+		sourceColumn: day_name
+		sortByColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		dataType: boolean
+		lineageTag: 9c7af717-6ffc-51f1-a620-716dd4cedde2
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "dim_date.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"date_key", Int64.Type},
+							{"date_day", type date},
+							{"year", Int64.Type},
+							{"quarter", Int64.Type},
+							{"month", Int64.Type},
+							{"month_name", type text},
+							{"year_month", type text},
+							{"iso_week", Int64.Type},
+							{"day_of_week", Int64.Type},
+							{"day_name", type text},
+							{"is_weekend", type logical}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table

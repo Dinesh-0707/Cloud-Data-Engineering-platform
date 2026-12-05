@@ -1,0 +1,152 @@
+/// One row per source per ingestion run.
+table rpt_pipeline_runs
+	lineageTag: 8247719b-fbe2-5fd4-9cf0-21c5c4d2b241
+
+	measure 'Ingestion Runs' = COUNTROWS(rpt_pipeline_runs)
+		formatString: #,0
+		displayFolder: Pipeline
+		lineageTag: c0db1658-320c-55ab-937f-d56d391829c5
+
+	measure 'Records Ingested' = SUM(rpt_pipeline_runs[records])
+		formatString: #,0
+		displayFolder: Pipeline
+		lineageTag: 3387b8db-f493-5116-8522-56e2601d97a1
+
+	column source
+		dataType: string
+		lineageTag: be60b3a2-dbf2-5d25-9043-cde6c9799411
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: string
+		lineageTag: 9db45e6b-7d05-5362-8b8d-aa1a78d5fdd4
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: d3d950ff-8507-5b5c-bcea-4c47514c0b40
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column window_start
+		dataType: string
+		lineageTag: 1b8d68c6-9cfa-5e81-aaa3-f944122e7237
+		summarizeBy: none
+		sourceColumn: window_start
+
+		annotation SummarizationSetBy = Automatic
+
+	column window_end
+		dataType: string
+		lineageTag: e509af57-f22b-59e9-95d7-2a530500bb04
+		summarizeBy: none
+		sourceColumn: window_end
+
+		annotation SummarizationSetBy = Automatic
+
+	column records
+		dataType: int64
+		formatString: #,0
+		lineageTag: f7767048-959f-5c9c-944b-9732f2561d82
+		summarizeBy: sum
+		sourceColumn: records
+
+		annotation SummarizationSetBy = Automatic
+
+	column megabytes
+		dataType: double
+		formatString: #,0.00
+		lineageTag: cbe25f20-acf4-5e75-8d95-08d9cf95d7a4
+		summarizeBy: sum
+		sourceColumn: megabytes
+
+		annotation SummarizationSetBy = Automatic
+
+	column file_count
+		dataType: int64
+		formatString: #,0
+		lineageTag: d96d091c-b689-543a-ab98-03187b95c966
+		summarizeBy: sum
+		sourceColumn: file_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column started_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: a74f5d58-449d-5272-af2f-92db7d2a4e80
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column finished_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 662604ba-d62e-584f-95b2-f314e1b6add2
+		summarizeBy: none
+		sourceColumn: finished_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column duration_s
+		dataType: int64
+		formatString: #,0
+		lineageTag: 09fc361d-43d9-554b-8d57-195c2862a9bc
+		summarizeBy: sum
+		sourceColumn: duration_s
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 31d73de3-8f49-5a91-bdf4-435bd2fb988b
+		summarizeBy: none
+		sourceColumn: run_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition rpt_pipeline_runs = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "rpt_pipeline_runs.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"source", type text},
+							{"run_id", type text},
+							{"status", type text},
+							{"window_start", type text},
+							{"window_end", type text},
+							{"records", Int64.Type},
+							{"megabytes", type number},
+							{"file_count", Int64.Type},
+							{"started_at", type datetime},
+							{"finished_at", type datetime},
+							{"duration_s", Int64.Type},
+							{"run_date", type date}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table

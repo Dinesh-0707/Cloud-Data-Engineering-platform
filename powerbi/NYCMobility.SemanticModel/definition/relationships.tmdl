@@ -1,0 +1,36 @@
+relationship b133de80-5868-531a-be56-7a26f2c6089f
+	fromColumn: fct_daily_mobility_by_borough.date_key
+	toColumn: dim_date.date_key
+
+relationship 1a60e24b-012e-5a40-b1ef-9190893276c5
+	fromColumn: fct_daily_mobility_by_borough.borough_key
+	toColumn: dim_borough.borough_key
+
+relationship 905898e8-e3d7-50b5-ad6b-229272f17cf9
+	fromColumn: fct_mobility_hourly_citywide.date_key
+	toColumn: dim_date.date_key
+
+relationship 71b8f618-f990-5ead-bba0-f32fd8988cff
+	fromColumn: fct_subway_ridership_daily.date_key
+	toColumn: dim_date.date_key
+
+relationship 3bd38886-9c59-518d-a797-379867225ab6
+	fromColumn: fct_subway_ridership_daily.station_complex_id
+	toColumn: dim_subway_station.station_complex_id
+
+relationship 671fef7a-e2cf-599f-96ef-b68cf5d1d86a
+	fromColumn: fct_taxi_trips_daily.date_key
+	toColumn: dim_date.date_key
+
+relationship 06a04f5e-ada9-5dbf-bc91-7fec1a36e072
+	fromColumn: fct_taxi_trips_daily.pu_location_id
+	toColumn: dim_taxi_zone.location_id
+
+relationship 0aba2f80-af44-50a8-9616-225a60ce6932
+	fromColumn: dim_subway_station.borough_key
+	toColumn: dim_borough.borough_key
+
+relationship 3596e077-4cf1-5c92-b3a1-b54d01a4d09b
+	fromColumn: dim_taxi_zone.borough_key
+	toColumn: dim_borough.borough_key
+

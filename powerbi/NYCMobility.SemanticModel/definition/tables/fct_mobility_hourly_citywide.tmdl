@@ -1,0 +1,183 @@
+/// City-wide hourly subway ridership and taxi trips with hourly weather.
+table fct_mobility_hourly_citywide
+	lineageTag: 5be26e4c-687c-5d71-939a-08566da0d9e4
+
+	measure 'Avg Hourly Taxi Trips' = AVERAGE(fct_mobility_hourly_citywide[taxi_trips])
+		formatString: #,0
+		displayFolder: Weather
+		lineageTag: 7227bca1-3245-5899-9b91-4b336ab3a0aa
+
+	measure 'Avg Hourly Subway Ridership' = AVERAGE(fct_mobility_hourly_citywide[subway_ridership])
+		formatString: #,0
+		displayFolder: Weather
+		lineageTag: 829b5625-9b43-5c88-b42c-41438ba54676
+
+	/// Hours with at least 0.5 mm of precipitation.
+	measure 'Wet Hours' = CALCULATE(COUNTROWS(fct_mobility_hourly_citywide), fct_mobility_hourly_citywide[is_wet_hour] = TRUE())
+		formatString: #,0
+		displayFolder: Weather
+		lineageTag: 58e672bf-3f98-5aed-9244-85f965c431e8
+
+	measure 'Taxi Trips per Hour (Wet)' = CALCULATE([Avg Hourly Taxi Trips], fct_mobility_hourly_citywide[is_wet_hour] = TRUE())
+		formatString: #,0
+		displayFolder: Weather
+		lineageTag: 24234ebc-78ef-56a7-adb5-c14aa28988f9
+
+	measure 'Taxi Trips per Hour (Dry)' = CALCULATE([Avg Hourly Taxi Trips], fct_mobility_hourly_citywide[is_wet_hour] = FALSE())
+		formatString: #,0
+		displayFolder: Weather
+		lineageTag: a1b35c6a-671a-56a4-b3f2-60aeed540b0d
+
+	/// Change in average taxi trips per hour in wet vs dry hours (not adjusted for time of day).
+	measure 'Rain Uplift Taxi %' = DIVIDE([Taxi Trips per Hour (Wet)] - [Taxi Trips per Hour (Dry)], [Taxi Trips per Hour (Dry)])
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Weather
+		lineageTag: 7e441316-0c3f-53e1-95a3-3d0b70d56a4e
+
+	measure 'Subway per Hour (Wet)' = CALCULATE([Avg Hourly Subway Ridership], fct_mobility_hourly_citywide[is_wet_hour] = TRUE())
+		formatString: #,0
+		displayFolder: Weather
+		lineageTag: 6b655af7-85f0-5eaf-84e7-007ef57431c9
+
+	measure 'Subway per Hour (Dry)' = CALCULATE([Avg Hourly Subway Ridership], fct_mobility_hourly_citywide[is_wet_hour] = FALSE())
+		formatString: #,0
+		displayFolder: Weather
+		lineageTag: 2bc3e0af-8599-5edb-85f8-953941601d60
+
+	measure 'Rain Change Subway %' = DIVIDE([Subway per Hour (Wet)] - [Subway per Hour (Dry)], [Subway per Hour (Dry)])
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Weather
+		lineageTag: 82d91ee3-d907-534e-a0e6-dfd29f08ecfa
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6ea1136c-b33c-5c63-943d-fea791900323
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column activity_hour
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 0cbf78df-340d-52bf-81e4-8d0dd67547bb
+		summarizeBy: none
+		sourceColumn: activity_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_of_day
+		dataType: int64
+		formatString: 0
+		lineageTag: b56c1fdd-f71f-56ed-9387-581551848e72
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column subway_ridership
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6a9eaa28-5928-5f49-9793-7ad21b7c2b39
+		summarizeBy: sum
+		sourceColumn: subway_ridership
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 4b45eb26-1275-5f43-b05f-0da6e9f5f838
+		summarizeBy: sum
+		sourceColumn: taxi_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_revenue
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 34fc6285-7956-52d2-8991-b528874ceb97
+		summarizeBy: sum
+		sourceColumn: taxi_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+	column temperature_c
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 14d9a702-ef3a-5a8b-a21c-d2b088d5997d
+		summarizeBy: sum
+		sourceColumn: temperature_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column precipitation_mm
+		dataType: double
+		formatString: #,0.00
+		lineageTag: c9c03d44-6d61-5d02-a747-1777d8eb8766
+		summarizeBy: sum
+		sourceColumn: precipitation_mm
+
+		annotation SummarizationSetBy = Automatic
+
+	column snowfall_cm
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 8f386659-a7d7-5437-9b4f-cdfda08d0607
+		summarizeBy: sum
+		sourceColumn: snowfall_cm
+
+		annotation SummarizationSetBy = Automatic
+
+	column weather_condition
+		dataType: string
+		lineageTag: ecc26cf0-c173-54e5-9e21-be6fea4e030f
+		summarizeBy: none
+		sourceColumn: weather_condition
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_wet_hour
+		dataType: boolean
+		lineageTag: 9c85dc2f-743b-5038-9932-42ba24752a37
+		summarizeBy: none
+		sourceColumn: is_wet_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_mobility_hourly_citywide = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "fct_mobility_hourly_citywide.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"date_key", Int64.Type},
+							{"activity_hour", type datetime},
+							{"hour_of_day", Int64.Type},
+							{"subway_ridership", Int64.Type},
+							{"taxi_trips", Int64.Type},
+							{"taxi_revenue", type number},
+							{"temperature_c", type number},
+							{"precipitation_mm", type number},
+							{"snowfall_cm", type number},
+							{"weather_condition", type text},
+							{"is_wet_hour", type logical}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table

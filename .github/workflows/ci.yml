@@ -80,3 +80,26 @@ jobs:
             echo "::error title=terraform validate::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' validate.txt)"
             exit 1
           }
+
+  powerbi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install jsonschema certifi
+      - name: Generated Power BI project is up to date
+        run: |
+          python powerbi/build_pbip.py
+          git diff --exit-code -- powerbi || {
+            echo "::error title=Power BI project out of date::Run python powerbi/build_pbip.py and commit"
+            exit 1
+          }
+      - name: Report files match Microsoft's PBIR schemas
+        run: |
+          python powerbi/validate_pbip.py powerbi | tee validate.log
+          grep "^ERROR" validate.log | head -20 | while read -r line; do
+            echo "::error title=PBIR schema::$line"
+          done
+      - name: Semantic model parses with Microsoft's Tabular Object Model
+        run: dotnet run --project powerbi/tools/TmdlCheck -- powerbi/NYCMobility.SemanticModel/definition

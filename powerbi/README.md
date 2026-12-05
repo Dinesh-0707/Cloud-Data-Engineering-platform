@@ -1,68 +1,121 @@
 # Power BI: NYC Mobility Dashboard
 
-The gold layer is published as Delta tables in Unity Catalog (`mobility.gold`) and served
-through a **serverless Databricks SQL warehouse**. That warehouse is created by Terraform,
-auto-stops after 10 minutes and is used by both dbt and Power BI.
-
-## 1. Connect
-
-1. Power BI Desktop → **Get data → Azure Databricks** (the connector works for AWS
-   workspaces too).
-2. Server hostname / HTTP path: the Terraform output `sql_warehouse_http_path` and the workspace host.
-3. Authentication:
-   - Desktop: personal access token or OAuth.
-   - Service: a service principal in the `powerbi-readers` group. Terraform grants that group
-     `USE CATALOG` + `USE SCHEMA` + `SELECT` on `gold` and nothing else.
-4. Select catalog `mobility`, schema `gold`, and load the tables listed in `measures.dax`.
-
-## 2. Storage mode
-
-| Table | Mode | Why |
-|---|---|---|
-| `dim_*`, `fct_daily_mobility_by_borough`, `fct_mobility_hourly_citywide`, `rpt_*` | **Import** | small (thousands of rows), fastest visuals |
-| `fct_taxi_trips_hourly`, `fct_subway_ridership_hourly` | **Import + incremental refresh** | millions of rows; refresh only the last 7 days |
-
-Incremental refresh:
-1. Create `RangeStart` / `RangeEnd` datetime parameters.
-2. Filter `pickup_hour` (or `transit_hour`) with `>= RangeStart` and `< RangeEnd`. This filter
-   folds to Databricks SQL.
-3. Policy: archive 3 years, refresh the last 7 days. The 7 days cover dbt's 3-day
-   late-data lookback with margin.
-
-You can switch the two hourly facts to DirectQuery if you need near-real-time data. The
-warehouse then serves every visual, and Z-ORDER on date + location keeps those queries fast.
-
-## 3. Model (star schema)
+A ready-made **Power BI project** (`.pbip`): the semantic model and report are stored as
+text files (TMDL + PBIR), so they are reviewable in Git like the rest of the platform. It
+ships with a real dataset: the pipeline's gold tables for **January 2024** (~2.2M subway
+ridership rows and ~3M taxi trips, aggregated), exported to `data/*.csv`.
 
 ```
-dim_date[date_key] 1─* fct_daily_mobility_by_borough[date_key]
-dim_date[date_key] 1─* fct_taxi_trips_hourly[date_key]
-dim_date[date_key] 1─* fct_subway_ridership_hourly[date_key]
-dim_date[date_key] 1─* fct_mobility_hourly_citywide[date_key]
-dim_borough[borough_key] 1─* fct_daily_mobility_by_borough[borough_key]
-dim_borough[borough_key] 1─* dim_taxi_zone[borough_key]
-dim_borough[borough_key] 1─* dim_subway_station[borough_key]
-dim_taxi_zone[location_id] 1─* fct_taxi_trips_hourly[pu_location_id]
-dim_subway_station[station_complex_id] 1─* fct_subway_ridership_hourly[station_complex_id]
+powerbi/
+  NYCMobility.pbip              <- open this in Power BI Desktop
+  NYCMobility.SemanticModel/    model as code: tables, measures, relationships (TMDL)
+  NYCMobility.Report/           report pages and visuals (PBIR)
+  data/                         gold tables as CSV + _schema.json
+  build_pbip.py                 generates the two folders above from data/_schema.json
+  validate_pbip.py              checks report files against Microsoft's JSON schemas
+  tools/TmdlCheck/              parses the model with Microsoft's Tabular Object Model (CI)
 ```
 
-Mark `dim_date` as the date table (`date_day`). All relationships are single-direction.
+## Open it (Windows, about 5 minutes)
 
-## 4. Report pages
+1. Install **Power BI Desktop** (free) from the Microsoft Store.
+2. Clone the repository or download it as a ZIP. The model expects the data under
+   `C:\Projects\Cloud-Data-Engineering-platform\powerbi\data\`. Cloning there means no
+   further setup:
 
-1. **Overview**: KPI cards (Subway Ridership, Taxi Trips, Subway Share %, YoY), a line chart of
-   7-day averages, and a borough slicer.
-2. **Borough comparison**: stacked bars of subway vs taxi by borough, plus a matrix by month.
-3. **Weather impact**: scatter of hourly precipitation vs taxi trips, the Rain Uplift Taxi % card,
-   and a breakdown by `day_weather_category`.
-4. **Stations & zones**: map of `dim_subway_station` lat/long sized by ridership, and the top
-   taxi pickup zones.
-5. **Pipeline health**: Hours Since Last Load, DQ Failure Rate %, failures by rule, ingestion
-   runs table.
-6. **Platform cost**: Platform Cost MTD against budget, and daily cost by platform/service.
+   ```
+   git clone https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform C:\Projects\Cloud-Data-Engineering-platform
+   ```
 
-## 5. Automated refresh
+3. Double-click `powerbi\NYCMobility.pbip`.
+4. If you put the repository somewhere else: **Home → Transform data → Edit parameters →
+   DataFolder**, enter your `...\powerbi\data\` path (keep the trailing `\`), then **Apply
+   changes**.
+5. Click **Refresh**. Every page fills with January 2024 data.
 
-The Airflow task `refresh_powerbi` calls the Power BI REST API after `dbt build` succeeds
-(`src/mobility/publish/powerbi.py`) and waits for the refresh to finish. The dataset is
-therefore never refreshed against a half-built gold layer, and a failed refresh fails the DAG run.
+### If Desktop refuses to open the project
+
+- **"Unable to open" / format not supported:** go to **File → Options and settings →
+  Options → Preview features** and turn on *Power BI Project (.pbip) save option*, *Store
+  semantic model using TMDL format* and *Store reports using enhanced metadata format
+  (PBIR)*. Restart Desktop and open the file again. Recent Desktop versions have these on
+  by default.
+- **A visual shows an error:** select it and re-add the field from the Data pane. Report
+  files are validated against Microsoft's schemas in CI, but the field-well (role) names
+  of each visual type can only be checked by Desktop itself.
+- **Refresh error about a file path:** the DataFolder parameter (step 4) is wrong or lacks
+  the trailing backslash.
+
+## What's in the report
+
+| Page | Shows |
+|---|---|
+| **Overview** | KPI cards (subway ridership, taxi trips, subway share, average fare, OMNY adoption, revenue), daily subway vs taxi combo chart, weekday patterns, borough slicer |
+| **Boroughs** | Subway vs taxi by borough, borough summary table, subway share over time per borough |
+| **Weather impact** | Rain uplift on taxi demand and change in subway ridership, demand by weather condition, hourly profile in wet vs dry hours |
+| **Stations & zones** | Busiest subway stations, busiest taxi pickup zones, zone table with revenue and tip % |
+| **Pipeline health** | Ingestion runs and records, data quality failure rate and failing rules, platform cost |
+
+The platform-cost card is empty here: costs are only collected on a real AWS + Databricks
+deployment.
+
+## Semantic model
+
+Star schema, 11 tables, 27 measures in display folders (Demand, Trends, Weather,
+Stations, Zones, Pipeline):
+
+```
+dim_date ─┬─< fct_daily_mobility_by_borough >── dim_borough ─┬─< dim_taxi_zone ──< fct_taxi_trips_daily
+          ├─< fct_mobility_hourly_citywide                    └─< dim_subway_station ──< fct_subway_ridership_daily
+          ├─< fct_subway_ridership_daily
+          └─< fct_taxi_trips_daily
+```
+
+- `dim_date` is marked as the date table, so time-intelligence measures such as 7-day
+  averages work. Auto date/time is off.
+- Implicit measures are discouraged: report visuals use the explicit DAX measures defined
+  in the model. Key columns are hidden.
+- All relationships are many-to-one and single-direction.
+- Every measure and column comes from code (`build_pbip.py`), which reads the exported
+  data schema, so the model's columns always match the data.
+
+## Make it yours (refine in Desktop)
+
+The generated report is a solid starting point. These are worth doing by hand in Desktop,
+and they make good screenshots for the main README:
+
+1. **Title and navigation:** add a text box header and a page navigator (Insert →
+   Buttons → Navigator → Page navigator).
+2. **Map:** add an Azure Maps visual on *Stations & zones* using
+   `dim_subway_station[latitude]`/`[longitude]` sized by *Station Ridership*. Map visuals
+   may need to be enabled by your tenant admin when published.
+3. **Formatting:** data labels on the bar charts, and conditional formatting on the zone
+   table (*Avg Tip %*).
+4. **Screenshots:** File → Export → PDF, or take screenshots of each page for the
+   repository README.
+
+Once you start editing in Desktop, Desktop becomes the source of truth: save as `.pbip`
+and commit the changes. Re-running `build_pbip.py` regenerates both folders and would
+overwrite manual edits, so do that only for model changes you also make in the script.
+
+## Regenerate after pipeline changes
+
+```
+scripts/build_powerbi_data.sh      # or: GitHub → Actions → powerbi-data → Run workflow
+python powerbi/build_pbip.py
+python powerbi/validate_pbip.py    # pip install jsonschema certifi
+```
+
+## Production: connect to Databricks instead of CSV
+
+On a real deployment the same model points at the `mobility.gold` schema in Unity Catalog:
+
+1. In each table's Power Query, replace the CSV source with **Azure Databricks** (works for
+   AWS workspaces): server hostname and HTTP path from Terraform's `sql_warehouse_http_path`
+   output, catalog `mobility`, schema `gold`.
+2. Use **Import** for the dimensions and daily tables. If you add the hourly zone or
+   station facts, use incremental refresh (`RangeStart`/`RangeEnd` on the timestamp,
+   refreshing the last 7 days to cover dbt's 3-day late-data lookback).
+3. Publish, and set the service principal credentials. The Airflow task `refresh_powerbi`
+   (`src/mobility/publish/powerbi.py`) then refreshes the dataset after every successful
+   `dbt build`.

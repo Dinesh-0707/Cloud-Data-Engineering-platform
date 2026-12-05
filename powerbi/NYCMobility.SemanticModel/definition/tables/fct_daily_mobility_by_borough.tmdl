@@ -1,0 +1,235 @@
+/// Daily subway ridership vs taxi demand per borough, with weather.
+table fct_daily_mobility_by_borough
+	lineageTag: 2dff13f1-4540-5853-a9d6-540115f0ca9b
+
+	/// Subway entries (MTA hourly ridership).
+	measure 'Subway Ridership' = SUM(fct_daily_mobility_by_borough[subway_ridership])
+		formatString: #,0
+		displayFolder: Demand
+		lineageTag: c2394f06-1c25-5e5c-9436-45ba73e60eda
+
+	measure 'Taxi Trips' = SUM(fct_daily_mobility_by_borough[taxi_trips])
+		formatString: #,0
+		displayFolder: Demand
+		lineageTag: 11708231-1e02-546c-bdf3-4228ac67e622
+
+	measure 'Taxi Passengers' = SUM(fct_daily_mobility_by_borough[taxi_passengers])
+		formatString: #,0
+		displayFolder: Demand
+		lineageTag: 377d7d2a-e567-545c-978d-88b9d2c3928d
+
+	measure 'Taxi Revenue' = SUM(fct_daily_mobility_by_borough[taxi_revenue])
+		formatString: \$#,0
+		displayFolder: Demand
+		lineageTag: 40a9d6a5-bcf1-5ba3-8aca-427171611264
+
+	/// Subway riders as a share of subway riders + taxi passengers.
+	measure 'Subway Share %' = DIVIDE([Subway Ridership], [Subway Ridership] + [Taxi Passengers])
+		formatString: 0.0%
+		displayFolder: Demand
+		lineageTag: f0c56433-abbb-5bb0-a9e3-52822a2ea914
+
+	measure 'Avg Fare per Trip' = DIVIDE([Taxi Revenue], [Taxi Trips])
+		formatString: \$#,0.00
+		displayFolder: Demand
+		lineageTag: 6753d020-6219-5899-bb99-5dbe560a637e
+
+	/// Share of subway entries paid with OMNY (contactless) instead of MetroCard.
+	measure 'OMNY Adoption %' = DIVIDE(SUM(fct_daily_mobility_by_borough[omny_ridership]), [Subway Ridership])
+		formatString: 0.0%
+		displayFolder: Demand
+		lineageTag: dce19f2e-1644-5ac1-aec8-4c6a7e252c02
+
+	measure 'Subway Ridership 7D Avg' = AVERAGEX(DATESINPERIOD(dim_date[date_day], MAX(dim_date[date_day]), -7, DAY), [Subway Ridership])
+		formatString: #,0
+		displayFolder: Trends
+		lineageTag: 7c84b22f-1c95-5903-91b6-9ed852b77b44
+
+	measure 'Taxi Trips 7D Avg' = AVERAGEX(DATESINPERIOD(dim_date[date_day], MAX(dim_date[date_day]), -7, DAY), [Taxi Trips])
+		formatString: #,0
+		displayFolder: Trends
+		lineageTag: bc844ffa-9781-5a27-92b5-82a4f04ef7b0
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 58e151df-65b1-5364-b83c-82f025d8072e
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column activity_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 61007f88-4599-57ab-8265-e74937f22a08
+		summarizeBy: none
+		sourceColumn: activity_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column borough_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 38684145-468f-5e2e-aca7-7d0b47f5d991
+		summarizeBy: none
+		sourceColumn: borough_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column borough
+		dataType: string
+		lineageTag: bcd6b093-f769-5183-8513-0039d7925ddb
+		summarizeBy: none
+		sourceColumn: borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column subway_ridership
+		dataType: int64
+		formatString: #,0
+		lineageTag: 936be30b-76ca-5e0d-9a87-ca678b6354c6
+		summarizeBy: sum
+		sourceColumn: subway_ridership
+
+		annotation SummarizationSetBy = Automatic
+
+	column omny_ridership
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7a20ed93-c878-557d-b5c6-78cb4ac39efc
+		summarizeBy: sum
+		sourceColumn: omny_ridership
+
+		annotation SummarizationSetBy = Automatic
+
+	column active_stations
+		dataType: int64
+		formatString: #,0
+		lineageTag: cb1593fe-1dc8-529a-9494-3be3ea76618e
+		summarizeBy: sum
+		sourceColumn: active_stations
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: a1afab5c-3a62-5afe-9971-b494bd83c570
+		summarizeBy: sum
+		sourceColumn: taxi_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_passengers
+		dataType: int64
+		formatString: #,0
+		lineageTag: a5604d45-0aee-5fc7-84a1-8ec6d24e55f6
+		summarizeBy: sum
+		sourceColumn: taxi_passengers
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_revenue
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 8a92358c-531e-5c71-8f44-6307b91f712a
+		summarizeBy: sum
+		sourceColumn: taxi_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_distance_mi
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ff1091cb-5d74-5279-85a0-a316430c7efa
+		summarizeBy: sum
+		sourceColumn: taxi_distance_mi
+
+		annotation SummarizationSetBy = Automatic
+
+	column subway_share
+		dataType: double
+		formatString: #,0.00
+		lineageTag: c15ba169-a9fa-5ec3-a9ee-8bde87f1f57b
+		summarizeBy: sum
+		sourceColumn: subway_share
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_temperature_c
+		dataType: double
+		formatString: #,0.00
+		lineageTag: adf099e4-6382-51f3-8127-82455466810b
+		summarizeBy: sum
+		sourceColumn: avg_temperature_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column precipitation_mm
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e09ceccb-ea99-55ed-b816-61cadf5b96bb
+		summarizeBy: sum
+		sourceColumn: precipitation_mm
+
+		annotation SummarizationSetBy = Automatic
+
+	column snowfall_cm
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 9e58da76-9a54-5778-9fe9-44d765397c2f
+		summarizeBy: sum
+		sourceColumn: snowfall_cm
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_weather_category
+		dataType: string
+		lineageTag: 9a48ac24-1bb4-5709-8606-3a8e007c9199
+		summarizeBy: none
+		sourceColumn: day_weather_category
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_daily_mobility_by_borough = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(
+						File.Contents(DataFolder & "fct_daily_mobility_by_borough.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					#"Empty To Null" = Table.ReplaceValue(
+						#"Promoted Headers", "", null, Replacer.ReplaceValue,
+						Table.ColumnNames(#"Promoted Headers")
+					),
+					#"Changed Type" = Table.TransformColumnTypes(
+						#"Empty To Null",
+						{
+							{"date_key", Int64.Type},
+							{"activity_date", type date},
+							{"borough_key", Int64.Type},
+							{"borough", type text},
+							{"subway_ridership", Int64.Type},
+							{"omny_ridership", Int64.Type},
+							{"active_stations", Int64.Type},
+							{"taxi_trips", Int64.Type},
+							{"taxi_passengers", Int64.Type},
+							{"taxi_revenue", type number},
+							{"taxi_distance_mi", type number},
+							{"subway_share", type number},
+							{"avg_temperature_c", type number},
+							{"precipitation_mm", type number},
+							{"snowfall_cm", type number},
+							{"day_weather_category", type text}
+						},
+						"en-US"
+					)
+				in
+					#"Changed Type"
+
+	annotation PBI_ResultType = Table
