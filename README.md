@@ -1,5 +1,13 @@
 # NYC Mobility Lakehouse
 
+**[Live dashboard](https://dinesh-0707.github.io/portfolio/nyc-mobility/)** · **[dbt docs & lineage graph](https://dinesh-0707.github.io/portfolio/nyc-mobility/dbt-docs/)** · **[Power BI project](powerbi/)** · [Portfolio write-up](https://dinesh-0707.github.io/portfolio/#/project/nyc-mobility-lakehouse)
+
+[![ci](https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform/actions/workflows/ci.yml)
+[![e2e](https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform/actions/workflows/e2e.yml/badge.svg)](https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform/actions/workflows/e2e.yml)
+[![docker](https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform/actions/workflows/docker.yml/badge.svg)](https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform/actions/workflows/docker.yml)
+
+![Live dashboard](docs/dashboard.png)
+
 A production-style cloud data platform. It ingests **NYC subway ridership, taxi trips and
 weather**, processes them through **Bronze → Silver → Gold** layers on **AWS S3 + Databricks
 (Delta Lake)**, models analytics tables with **dbt**, orchestrates everything with **Airflow**,
