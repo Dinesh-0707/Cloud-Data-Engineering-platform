@@ -1,6 +1,6 @@
 name: powerbi-data
 
-# Rebuilds the Power BI sample dataset (powerbi/data/*.csv) by running the real pipeline
+# Rebuilds the Power BI sample dataset (powerbi/data/*.csv) and the dbt docs site (docs/dbt/) by running the real pipeline
 # on January 2024, and commits it back to the repository. Run manually from the Actions
 # tab; it also runs when the export code changes or this file changes.
 on:
@@ -41,7 +41,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add powerbi/data
+          git add powerbi/data docs/dbt
           if git diff --cached --quiet; then echo "Dataset unchanged"; exit 0; fi
-          git commit -m "data: refresh Power BI sample dataset (January 2024)"
+          git commit -m "data: refresh Power BI dataset and dbt docs (January 2024)"
           git push

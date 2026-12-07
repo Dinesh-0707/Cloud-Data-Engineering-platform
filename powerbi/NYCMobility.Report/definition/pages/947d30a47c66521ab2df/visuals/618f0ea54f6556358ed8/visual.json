@@ -6,11 +6,11 @@
     "y": 150,
     "z": 6000,
     "height": 280,
-    "width": 1020,
+    "width": 500,
     "tabOrder": 6000
   },
   "visual": {
-    "visualType": "lineClusteredColumnComboChart",
+    "visualType": "lineChart",
     "query": {
       "queryState": {
         "Category": {
@@ -48,24 +48,6 @@
               "nativeQueryRef": "Subway Ridership"
             }
           ]
-        },
-        "Y2": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_daily_mobility_by_borough"
-                    }
-                  },
-                  "Property": "Taxi Trips"
-                }
-              },
-              "queryRef": "fct_daily_mobility_by_borough.Taxi Trips",
-              "nativeQueryRef": "Taxi Trips"
-            }
-          ]
         }
       }
     },
@@ -83,7 +65,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Daily subway ridership (columns) vs taxi trips (line)'"
+                  "Value": "'Daily subway ridership'"
                 }
               }
             }

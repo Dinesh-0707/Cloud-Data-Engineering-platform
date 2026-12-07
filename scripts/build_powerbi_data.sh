@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the Power BI sample dataset: run the real pipeline on January 2024
 # (full month of subway ridership, weather and yellow taxi trips), then export the
-# report's gold tables to powerbi/data/*.csv.
+# report's gold tables to powerbi/data/*.csv, and the dbt docs site to docs/dbt/.
 #
 # Usage: scripts/build_powerbi_data.sh   (Java 17+, pip install -e ".[spark]" dbt-spark[session])
 set -euo pipefail
@@ -25,6 +25,11 @@ mobility ingest all
 mobility bronze --source all
 mobility silver --source all
 (cd "$ROOT/dbt" && "$DBT" deps --quiet && "$DBT" build --target local --profiles-dir .)
+
+# dbt documentation site (models, tests, column docs, lineage graph) as one static file
+(cd "$ROOT/dbt" && "$DBT" docs generate --static --target local --profiles-dir .)
+mkdir -p "$ROOT/docs/dbt"
+cp "$ROOT/dbt/target/static_index.html" "$ROOT/docs/dbt/index.html"
 
 rm -rf "$ROOT/powerbi/data"
 "$PY" "$ROOT/scripts/export_gold.py" "$ROOT/powerbi/data"

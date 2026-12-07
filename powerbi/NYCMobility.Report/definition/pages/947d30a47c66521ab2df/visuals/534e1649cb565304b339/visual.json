@@ -3,7 +3,7 @@
   "name": "534e1649cb565304b339",
   "position": {
     "x": 20,
-    "y": 470,
+    "y": 340,
     "z": 10000,
     "height": 110,
     "width": 200,
@@ -23,11 +23,11 @@
                       "Entity": "fct_daily_mobility_by_borough"
                     }
                   },
-                  "Property": "Taxi Revenue"
+                  "Property": "OMNY Adoption %"
                 }
               },
-              "queryRef": "fct_daily_mobility_by_borough.Taxi Revenue",
-              "nativeQueryRef": "Taxi Revenue"
+              "queryRef": "fct_daily_mobility_by_borough.OMNY Adoption %",
+              "nativeQueryRef": "OMNY Adoption %"
             }
           ]
         }
@@ -47,7 +47,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Taxi Revenue'"
+                  "Value": "'OMNY Adoption %'"
                 }
               }
             }

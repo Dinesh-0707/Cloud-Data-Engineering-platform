@@ -364,10 +364,12 @@ PAGES: list[tuple[str, list[Visual]]] = [
         card("[Taxi Trips]", 500, 20, 240),
         card("[Subway Share %]", 760, 20, 240),
         card("[Avg Fare per Trip]", 1020, 20, 240),
-        Visual("lineClusteredColumnComboChart",
-               {"Category": ["dim_date.date_day"], "Y": ["[Subway Ridership]"],
-                "Y2": ["[Taxi Trips]"]},
-               240, 150, 1020, 280, "Daily subway ridership (columns) vs taxi trips (line)"),
+        # Two charts, not one dual-axis combo: subway (millions) and taxi (thousands) on
+        # separate y-scales in one plot would imply a correlation the data doesn't show.
+        Visual("lineChart", {"Category": ["dim_date.date_day"], "Y": ["[Subway Ridership]"]},
+               240, 150, 500, 280, "Daily subway ridership"),
+        Visual("lineChart", {"Category": ["dim_date.date_day"], "Y": ["[Taxi Trips]"]},
+               760, 150, 500, 280, "Daily taxi trips"),
         Visual("clusteredColumnChart",
                {"Category": ["dim_date.day_name"], "Y": ["[Subway Ridership]"]},
                240, 450, 500, 250, "Subway ridership by weekday"),

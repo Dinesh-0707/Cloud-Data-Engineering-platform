@@ -2,15 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "4b58df6402cc58d4ad8b",
   "position": {
-    "x": 240,
-    "y": 450,
+    "x": 760,
+    "y": 150,
     "z": 7000,
-    "height": 250,
+    "height": 280,
     "width": 500,
     "tabOrder": 7000
   },
   "visual": {
-    "visualType": "clusteredColumnChart",
+    "visualType": "lineChart",
     "query": {
       "queryState": {
         "Category": {
@@ -23,11 +23,11 @@
                       "Entity": "dim_date"
                     }
                   },
-                  "Property": "day_name"
+                  "Property": "date_day"
                 }
               },
-              "queryRef": "dim_date.day_name",
-              "nativeQueryRef": "day_name"
+              "queryRef": "dim_date.date_day",
+              "nativeQueryRef": "date_day"
             }
           ]
         },
@@ -41,11 +41,11 @@
                       "Entity": "fct_daily_mobility_by_borough"
                     }
                   },
-                  "Property": "Subway Ridership"
+                  "Property": "Taxi Trips"
                 }
               },
-              "queryRef": "fct_daily_mobility_by_borough.Subway Ridership",
-              "nativeQueryRef": "Subway Ridership"
+              "queryRef": "fct_daily_mobility_by_borough.Taxi Trips",
+              "nativeQueryRef": "Taxi Trips"
             }
           ]
         }
@@ -65,7 +65,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Subway ridership by weekday'"
+                  "Value": "'Daily taxi trips'"
                 }
               }
             }
