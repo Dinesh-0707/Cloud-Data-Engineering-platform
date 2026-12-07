@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC Mobility Lakehouse · Live dashboard</title>
+<meta name="description" content="Subway ridership, taxi trips and weather in New York City, January 2024: the gold layer of a cloud data engineering platform built with PySpark, Delta Lake, dbt and Airflow.">
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #08090b;
+    --surface: #121317;
+    --ink: #f5f3ef;
+    --ink-2: #a19f9b;
+    --grid: #25262b;
+    --axis: #3b3c42;
+    --line: rgba(245, 243, 239, 0.12);
+    --accent: #ffc900;
+    --subway: #338ced;
+    --taxi: #e76624;
+    --wet: #00a888;
+    --dry: #8b8f98;
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; align-items: end; margin-bottom: 24px; }
+  .eyebrow { font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+  h1 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--sans); letter-spacing: -.02em; margin: 0 0 8px; }
+  .sub { color: var(--ink-2); margin: 0; max-width: 680px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links a { font-size: 13.5px; font-weight: 600; padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
+  .links a:hover { text-decoration: none; border-color: rgba(245,243,239,.35); }
+  .links a.primary { background: var(--accent); color: #08090b; border-color: var(--accent); }
+
+  /* One filter row above everything it scopes */
+  .filters { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; padding: 12px 0; margin-bottom: 18px; background: rgba(8,9,11,.92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .seg { display: flex; align-items: center; gap: 8px; }
+  .seg-label { font-size: 12.5px; color: var(--ink-2); }
+  .seg-opts { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .seg button { font: 500 13px var(--sans); color: var(--ink-2); background: none; border: 0; padding: 6px 11px; border-radius: 7px; cursor: pointer; }
+  .seg button:hover { color: var(--ink); background: rgba(245,243,239,.06); }
+  .seg button[aria-pressed="true"] { color: #08090b; background: var(--accent); font-weight: 600; }
+
+  .grid { display: grid; gap: 16px; }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
+  .two { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); margin-bottom: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; min-width: 0; }
+  .tile .v { font: 700 30px/1.15 var(--sans); letter-spacing: -.02em; }
+  .tile .l { color: var(--ink); font-size: 13.5px; font-weight: 500; margin-top: 4px; }
+  .tile .s { color: var(--ink-2); font-size: 12.5px; }
+
+  .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 8px; }
+  .card h2 { font: 600 15.5px/1.3 var(--sans); margin: 0; }
+  .card .note { color: var(--ink-2); font-size: 12.5px; margin: 2px 0 0; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+  .tbl-btn { flex: none; font: 500 12px var(--sans); color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; cursor: pointer; }
+  .tbl-btn:hover, .tbl-btn[aria-pressed="true"] { color: var(--ink); border-color: rgba(245,243,239,.35); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ink-2); margin: 2px 0 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 2px; border-radius: 2px; background: var(--c); vertical-align: 4px; margin-right: 6px; }
+  .legend .band::before { height: 10px; width: 10px; vertical-align: -1px; background: rgba(245,243,239,.06); border: 1px solid var(--line); }
+
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { fill: var(--ink-2); font: 11px var(--sans); font-variant-numeric: tabular-nums; }
+  .chart .direct { font-size: 11.5px; font-weight: 600; fill: var(--ink); }
+  .tip { position: absolute; pointer-events: none; z-index: 3; background: #1c1d22; border: 1px solid rgba(245,243,239,.16); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.45); white-space: nowrap; opacity: 0; transition: opacity .1s; }
+  .tip .t { color: var(--ink-2); font-size: 11.5px; margin-bottom: 4px; }
+  .tip .r { display: flex; align-items: center; gap: 8px; }
+  .tip .r::before { content: ""; width: 12px; height: 2px; border-radius: 2px; background: var(--c); }
+  .tip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tip .n { color: var(--ink-2); }
+
+  /* Horizontal bars (HTML): label | bar | value */
+  .bars { display: grid; gap: 2px; margin-top: 6px; }
+  .bar-row { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 10px; align-items: center; padding: 3px 4px; border-radius: 6px; }
+  .bar-row:hover, .bar-row:focus-visible { background: rgba(245,243,239,.05); }
+  .bar-label { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-label small { color: var(--ink-2); }
+  .bar-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bar { height: 12px; border-radius: 0 4px 4px 0; background: var(--c); min-width: 2px; }
+  .bar-val { font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar-val small { color: var(--ink-2); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 500; }
+  tr.sel td { color: var(--accent); }
+  .table-view { max-height: 300px; overflow: auto; margin-top: 8px; }
+  [hidden] { display: none !important; }
+
+  .section-title { font: 600 13px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin: 32px 0 12px; }
+  footer { margin-top: 36px; color: var(--ink-2); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
+  footer p { margin: 0 0 6px; }
+  .loading { opacity: .55; transition: opacity .2s; }
+  @media (max-width: 520px) { .two { grid-template-columns: 1fr; } .wrap { padding: 20px 14px 48px; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div>
+      <p class="eyebrow">Cloud data engineering platform · live output</p>
+      <h1>NYC Mobility Lakehouse</h1>
+      <p class="sub">How New Yorkers moved in <b id="period">January 2024</b>: subway ridership, yellow taxi trips and weather, served from the gold layer of a PySpark + Delta Lake + dbt + Airflow pipeline that processed 2.2M subway rows and 2.96M taxi trips.</p>
+    </div>
+    <nav class="links" aria-label="Project links">
+      <a class="primary" href="https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform" target="_blank" rel="noopener">Code on GitHub</a>
+      <a href="dbt-docs/" target="_blank" rel="noopener">dbt docs &amp; lineage</a>
+      <a href="https://github.com/Dinesh-0707/Cloud-Data-Engineering-platform/tree/main/powerbi" target="_blank" rel="noopener">Power BI project</a>
+      <a href="../#/project/nyc-mobility-lakehouse">Back to portfolio</a>
+    </nav>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <div class="seg"><span class="seg-label" id="f-b">Borough</span><div class="seg-opts" id="f-borough" aria-labelledby="f-b"></div></div>
+    <div class="seg"><span class="seg-label" id="f-d">Days</span><div class="seg-opts" id="f-days" aria-labelledby="f-d"></div></div>
+  </div>
+
+  <div class="grid tiles" id="tiles"></div>
+
+  <div class="grid two">
+    <div class="card" data-chart="subwayDaily">
+      <div class="card-head"><div><h2>Daily subway entries</h2><p class="note" id="n-subway"></p></div><button class="tbl-btn" aria-pressed="false">Table</button></div>
+      <div class="legend"><span class="band">Weekend</span></div>
+      <div class="chart"></div><div class="table-view" hidden></div>
+    </div>
+    <div class="card" data-chart="taxiDaily">
+      <div class="card-head"><div><h2>Daily taxi trips</h2><p class="note" id="n-taxi"></p></div><button class="tbl-btn" aria-pressed="false">Table</button></div>
+      <div class="legend"><span class="band">Weekend</span></div>
+      <div class="chart"></div><div class="table-view" hidden></div>
+    </div>
+  </div>
+
+  <h3 class="section-title">Weather impact</h3>
+  <div class="grid tiles" id="weather-tiles"></div>
+  <div class="grid two">
+    <div class="card" data-chart="subwayHourly">
+      <div class="card-head"><div><h2>Subway entries per hour <span class="chip">City-wide</span></h2><p class="note">Average by hour of day, wet vs dry hours</p></div><button class="tbl-btn" aria-pressed="false">Table</button></div>
+      <div class="legend"><span style="--c:var(--dry)">Dry hours</span><span style="--c:var(--wet)">Wet hours (≥ 0.5 mm rain or snow)</span></div>
+      <div class="chart"></div><div class="table-view" hidden></div>
+    </div>
+    <div class="card" data-chart="taxiHourly">
+      <div class="card-head"><div><h2>Taxi trips per hour <span class="chip">City-wide</span></h2><p class="note">Average by hour of day, wet vs dry hours</p></div><button class="tbl-btn" aria-pressed="false">Table</button></div>
+      <div class="legend"><span style="--c:var(--dry)">Dry hours</span><span style="--c:var(--wet)">Wet hours (≥ 0.5 mm rain or snow)</span></div>
+      <div class="chart"></div><div class="table-view" hidden></div>
+    </div>
+  </div>
+
+  <h3 class="section-title">Where</h3>
+  <div class="grid two">
+    <div class="card" data-chart="stations">
+      <div class="card-head"><div><h2>Busiest subway stations</h2><p class="note">Entries, top 10</p></div><button class="tbl-btn" aria-pressed="false">Table</button></div>
+      <div class="chart bars"></div><div class="table-view" hidden></div>
+    </div>
+    <div class="card" data-chart="zones">
+      <div class="card-head"><div><h2>Busiest taxi pickup zones</h2><p class="note">Trips, top 10</p></div><button class="tbl-btn" aria-pressed="false">Table</button></div>
+      <div class="chart bars"></div><div class="table-view" hidden></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-head"><div><h2>Boroughs</h2><p class="note">Subway entries vs taxi pickups (selected day type)</p></div></div>
+    <div id="borough-table"></div>
+  </div>
+
+  <h3 class="section-title">Pipeline &amp; data quality</h3>
+  <div class="grid tiles" id="pipeline-tiles"></div>
+  <div class="card" data-chart="dq">
+    <div class="card-head"><div><h2>Rows failing each data quality rule</h2><p class="note">Silver layer checks on the taxi data. <b>error</b> rules quarantine the row; <b>warn</b> rules keep it and count it. The subway and weather checks found no failures.</p></div><button class="tbl-btn" aria-pressed="false">Table</button></div>
+    <div class="chart bars"></div><div class="table-view" hidden></div>
+  </div>
+
+  <footer>
+    <p>Data: MTA Subway Hourly Ridership (data.ny.gov), NYC TLC Yellow Taxi Trip Records, Open-Meteo historical weather. All times are NYC local time.</p>
+    <p>Pipeline: API + batch ingestion with watermarks → S3 raw zone → PySpark bronze/silver on Delta Lake (incremental, MERGE, quality rules with quarantine) → dbt gold star schema → Airflow orchestration, OpenLineage lineage and cost monitoring. Tested end to end in CI on real data.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = new Intl.NumberFormat("en-US");
+const compact = (n) => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M"
+  : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "k" : fmt.format(Math.round(n));
+const pct = (x, d = 1) => x > 0 && x * 100 < Math.pow(10, -d) ? "<" + Math.pow(10, -d).toFixed(d) + "%" : (x * 100).toFixed(d) + "%";
+const signed = (x) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%";
+const usd = (x) => "$" + x.toFixed(2);
+const hourLabel = (h) => h === 0 ? "12am" : h < 12 ? h + "am" : h === 12 ? "12pm" : (h - 12) + "pm";
+const parseDay = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const dayLabel = (s) => { const d = parseDay(s); return `${DOW[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
+const isWeekend = (s) => { const g = parseDay(s).getUTCDay(); return g === 0 || g === 6; };
+const el = (tag, attrs = {}, text) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+const sv = (tag, attrs = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const toObjects = ({ cols, rows }) => rows.map((r) => Object.fromEntries(cols.map((c, i) => [c, r[i]])));
+
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+
+/* ---------- table view twin (every chart has one) ---------- */
+function renderTable(container, headers, rows, selected) {
+  container.replaceChildren();
+  const t = el("table"), thead = el("thead"), tr = el("tr");
+  headers.forEach((h) => tr.appendChild(el("th", {}, h)));
+  thead.appendChild(tr); t.appendChild(thead);
+  const tb = el("tbody");
+  rows.forEach((r) => { const row = el("tr"); if (selected && selected(r)) row.className = "sel"; r.forEach((c) => row.appendChild(el("td", {}, c))); tb.appendChild(row); });
+  t.appendChild(tb); container.appendChild(t);
+}
+
+/* ---------- line chart: one y-axis, 2px lines, crosshair tooltip ---------- */
+function lineChart(host, { xs, xLabel, tickEvery, series, yFormat = compact, bands = [], height = 230, tipTitle }) {
+  host.replaceChildren();
+  const W = Math.max(host.clientWidth, 280), H = height, m = { l: 48, r: series.length > 1 ? 34 : 18, t: 10, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const vals = series.flatMap((s) => s.values.filter((v) => v != null));
+  const ymax = niceMax(Math.max(...vals, 0) * 1.05);
+  const x = (i) => m.l + (xs.length === 1 ? pw / 2 : (i / (xs.length - 1)) * pw);
+  const y = (v) => m.t + ph - (v / ymax) * ph;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": series.map((s) => s.name).join(" and ") + " chart" });
+  const step = xs.length > 1 ? pw / (xs.length - 1) : pw;
+  bands.forEach((i) => svg.appendChild(sv("rect", { x: x(i) - step / 2, y: m.t, width: step, height: ph, fill: "rgba(245,243,239,0.045)" })));
+  for (let k = 0; k <= 4; k++) {
+    const v = (ymax / 4) * k, yy = y(v);
+    svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: k === 0 ? css("--axis") : css("--grid"), "stroke-width": 1 }));
+    const t = sv("text", { x: m.l - 8, y: yy + 3.5, "text-anchor": "end" }); t.textContent = yFormat(v); svg.appendChild(t);
+  }
+  xs.forEach((xv, i) => { if (i % tickEvery === 0) { const t = sv("text", { x: x(i), y: H - 8, "text-anchor": "middle" }); t.textContent = xLabel(xv, i); svg.appendChild(t); } });
+  series.forEach((s) => {
+    let d = "", pen = false;
+    s.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); pen = true; });
+    svg.appendChild(sv("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    s.values.forEach((v, i) => { const prev = s.values[i - 1], next = s.values[i + 1]; if (v != null && prev == null && next == null) svg.appendChild(sv("circle", { cx: x(i), cy: y(v), r: 2.5, fill: s.color })); });
+  });
+  // Selective direct label: the last value of each series (only when >= 2 series),
+  // nudged apart vertically so labels never collide
+  if (series.length > 1) {
+    const labels = series.map((s) => {
+      const i = s.values.map((v, k) => v != null ? k : -1).filter((k) => k >= 0).pop();
+      return i == null ? null : { s, i, y: y(s.values[i]) + 4 };
+    }).filter(Boolean).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < labels.length; k++) if (labels[k].y - labels[k - 1].y < 13) labels[k].y = labels[k - 1].y + 13;
+    labels.forEach(({ s, i, y: ly }) => {
+      const right = x(i) + 6 > W - 40;
+      const t = sv("text", { x: right ? W - 2 : x(i) + 6, y: Math.min(ly, m.t + ph + 2), class: "direct", "text-anchor": right ? "end" : "start" });
+      t.textContent = s.short || s.name; t.setAttribute("fill", s.color); svg.appendChild(t);
+    });
+  }
+  // Crosshair + tooltip
+  const cross = sv("line", { y1: m.t, y2: m.t + ph, stroke: "rgba(245,243,239,0.35)", "stroke-width": 1, visibility: "hidden" });
+  svg.appendChild(cross);
+  const dots = series.map((s) => { const c = sv("circle", { r: 4, fill: s.color, stroke: css("--surface"), "stroke-width": 2, visibility: "hidden" }); svg.appendChild(c); return c; });
+  const hit = sv("rect", { x: m.l - step / 2, y: m.t, width: pw + step, height: ph, fill: "transparent", tabindex: 0, "aria-label": "Chart: use arrow keys to read values" });
+  svg.appendChild(hit);
+  host.appendChild(svg);
+  const tip = el("div", { class: "tip", role: "status" }); host.appendChild(tip);
+  let cur = -1;
+  const show = (i) => {
+    cur = Math.max(0, Math.min(xs.length - 1, i));
+    const cx = x(cur);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+    tip.replaceChildren(el("div", { class: "t" }, tipTitle(xs[cur], cur)));
+    series.forEach((s, k) => {
+      const v = s.values[cur];
+      if (v == null) { dots[k].setAttribute("visibility", "hidden"); }
+      else { dots[k].setAttribute("cx", cx); dots[k].setAttribute("cy", y(v)); dots[k].setAttribute("visibility", "visible"); }
+      const r = el("div", { class: "r" }); r.style.setProperty("--c", s.color);
+      r.appendChild(el("b", {}, v == null ? "–" : (s.tipFormat || fmt.format)(v)));
+      r.appendChild(el("span", { class: "n" }, (s.short || s.name) + (s.extra ? s.extra(cur) : "")));
+      tip.appendChild(r);
+    });
+    tip.style.opacity = 1;
+    const tw = tip.offsetWidth, left = cx + 14 + tw > W ? cx - 14 - tw : cx + 14;
+    tip.style.left = left + "px"; tip.style.top = m.t + "px";
+  };
+  const hide = () => { cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); tip.style.opacity = 0; };
+  hit.addEventListener("pointermove", (e) => { const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * (W / r.width); show(Math.round(((px - m.l) / pw) * (xs.length - 1))); });
+  hit.addEventListener("pointerleave", hide);
+  hit.addEventListener("focus", () => show(cur < 0 ? xs.length - 1 : cur));
+  hit.addEventListener("blur", hide);
+  hit.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { show(cur + 1); e.preventDefault(); } if (e.key === "ArrowLeft") { show(cur - 1); e.preventDefault(); } });
+}
+
+/* ---------- horizontal bars (HTML) ---------- */
+function barList(host, items, color, valueFmt, extraFmt) {
+  host.replaceChildren();
+  const max = Math.max(...items.map((d) => d.value), 1);
+  if (!items.length) { host.appendChild(el("p", { class: "note" }, "No data for this selection.")); return; }
+  items.forEach((d) => {
+    const row = el("div", { class: "bar-row", tabindex: 0, title: `${d.label}: ${fmt.format(d.value)}` });
+    const lab = el("div", { class: "bar-label" }); lab.appendChild(document.createTextNode(d.label));
+    if (d.sub) { lab.appendChild(document.createTextNode(" ")); lab.appendChild(el("small", {}, d.sub)); }
+    const cell = el("div", { class: "bar-cell" });
+    const bar = el("div", { class: "bar" }); bar.style.setProperty("--c", color); bar.style.width = `calc(${(d.value / max) * 100}% - ${(d.value / max) * 72}px)`;
+    const val = el("span", { class: "bar-val" }, valueFmt(d.value));
+    if (extraFmt) { val.appendChild(document.createTextNode(" ")); val.appendChild(el("small", {}, extraFmt(d))); }
+    cell.append(bar, val); row.append(lab, cell); host.appendChild(row);
+  });
+}
+
+function tile(host, value, label, sub, color) {
+  const t = el("div", { class: "card tile" });
+  const v = el("div", { class: "v" }, value); if (color) v.style.color = color;
+  t.append(v, el("div", { class: "l" }, label)); if (sub) t.appendChild(el("div", { class: "s" }, sub));
+  host.appendChild(t);
+}
+
+/* ---------- app ---------- */
+const state = { borough: "All", days: "all" };
+let DATA;
+
+function inDays(dateStr) { return state.days === "all" || (state.days === "weekend") === isWeekend(dateStr); }
+function inDayType(dt) { return state.days === "all" || state.days === dt; }
+function inBorough(b) { return state.borough === "All" || b === state.borough; }
+
+function render() {
+  const { daily, hourly, stations, zones, dq, runs } = DATA;
+  const dates = [...new Set(daily.map((r) => r.date))].sort();
+  const subway = getComputedStyle(document.documentElement).getPropertyValue("--subway").trim();
+  const taxi = css("--taxi"), wet = css("--wet"), dry = css("--dry");
+
+  // ---- scoped daily series
+  const sel = daily.filter((r) => inBorough(r.borough) && inDays(r.date));
+  const byDate = (key) => dates.map((d) => inDays(d) ? sel.filter((r) => r.date === d).reduce((a, r) => a + r[key], 0) : null);
+  const subwayDaily = byDate("subway"), taxiDaily = byDate("taxi");
+  const tot = (k) => sel.reduce((a, r) => a + r[k], 0);
+  const nDays = dates.filter(inDays).length;
+  const S = tot("subway"), T = tot("taxi"), P = tot("taxi_pax"), R = tot("revenue"), O = tot("omny");
+
+  const tiles = document.getElementById("tiles"); tiles.replaceChildren();
+  tile(tiles, compact(S), "Subway entries", `${compact(S / nDays)} per day`, null);
+  tile(tiles, compact(T), "Taxi trips", `${compact(T / nDays)} per day · by pickup borough`, null);
+  tile(tiles, S + P ? pct(S / (S + P)) : "–", "Subway share", "of subway riders + taxi passengers", null);
+  tile(tiles, T ? usd(R / T) : "–", "Average taxi fare", "total amount per trip, incl. tips & fees", null);
+  tile(tiles, S ? pct(O / S) : "–", "Paid with OMNY", "contactless vs MetroCard", null);
+
+  const scope = `${state.borough === "All" ? "All boroughs" : state.borough} · ${state.days === "all" ? "all days" : state.days + "s"}`;
+  document.getElementById("n-subway").textContent = scope;
+  document.getElementById("n-taxi").textContent = scope + " · pickup borough";
+  const bands = dates.map((d, i) => isWeekend(d) ? i : -1).filter((i) => i >= 0);
+  const dayTick = (d) => { const x = parseDay(d); return `${MON[x.getUTCMonth()]} ${x.getUTCDate()}`; };
+  const charts = {
+    subwayDaily: () => lineChart(q("subwayDaily"), { xs: dates, xLabel: dayTick, tickEvery: 7, bands, tipTitle: dayLabel, series: [{ name: "Subway entries", color: subway, values: subwayDaily }] }),
+    taxiDaily: () => lineChart(q("taxiDaily"), { xs: dates, xLabel: dayTick, tickEvery: 7, bands, tipTitle: dayLabel, series: [{ name: "Taxi trips", color: taxi, values: taxiDaily }] }),
+  };
+  tables.subwayDaily = () => [["Date", "Subway entries"], dates.map((d, i) => [dayLabel(d), subwayDaily[i]]).filter((r) => r[1] != null).map(([d, v]) => [d, fmt.format(v)])];
+  tables.taxiDaily = () => [["Date", "Taxi trips"], dates.map((d, i) => [dayLabel(d), taxiDaily[i]]).filter((r) => r[1] != null).map(([d, v]) => [d, fmt.format(v)])];
+
+  // ---- weather: city-wide hourly, scoped by day type only
+  const hrs = hourly.filter((h) => inDayType(h.day_type));
+  const hours = [...Array(24).keys()];
+  const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+  const profile = (metric, wetFlag) => hours.map((h) => avg(hrs.filter((r) => r.hour_of_day === h && r.wet === wetFlag).map((r) => r[metric])));
+  const counts = (wetFlag) => hours.map((h) => hrs.filter((r) => r.hour_of_day === h && r.wet === wetFlag).length);
+  const wetN = counts(true), dryN = counts(false);
+  // Time-of-day adjusted uplift: each wet hour vs the average dry hour at the same hour of day & day type
+  const baseline = {};
+  hrs.filter((r) => !r.wet).forEach((r) => { const k = r.hour_of_day + r.day_type; (baseline[k] ||= []).push(r); });
+  const uplift = (metric) => {
+    let actual = 0, expected = 0;
+    hrs.filter((r) => r.wet).forEach((r) => { const b = baseline[r.hour_of_day + r.day_type]; if (!b) return; actual += r[metric]; expected += avg(b.map((x) => x[metric])); });
+    return expected ? actual / expected - 1 : null;
+  };
+  const wetHours = hrs.filter((r) => r.wet).length;
+  const wt = document.getElementById("weather-tiles"); wt.replaceChildren();
+  const ut = uplift("taxi"), us = uplift("subway");
+  tile(wt, ut == null ? "–" : signed(ut), "Taxi trips in wet hours", "vs a dry hour at the same time of day", null);
+  tile(wt, us == null ? "–" : signed(us), "Subway entries in wet hours", "vs a dry hour at the same time of day", null);
+  tile(wt, fmt.format(wetHours), "Wet hours", `of ${fmt.format(hrs.length)} hours in this selection`, null);
+  const hourly2 = (metric, name) => lineChart(q(metric === "subway" ? "subwayHourly" : "taxiHourly"), {
+    xs: hours, xLabel: (h) => hourLabel(h), tickEvery: 3, tipTitle: (h) => hourLabel(h) + " – " + hourLabel((h + 1) % 24),
+    series: [
+      { name: "Dry hours", short: "Dry", color: dry, values: profile(metric, false), tipFormat: (v) => fmt.format(Math.round(v)), extra: (i) => ` · ${dryN[i]} h` },
+      { name: "Wet hours", short: "Wet", color: wet, values: profile(metric, true), tipFormat: (v) => fmt.format(Math.round(v)), extra: (i) => ` · ${wetN[i]} h` },
+    ],
+  });
+  charts.subwayHourly = () => hourly2("subway");
+  charts.taxiHourly = () => hourly2("taxi");
+  const hourTable = (metric) => () => [["Hour", "Dry avg", "Dry hours", "Wet avg", "Wet hours"], hours.map((h, i) => {
+    const d = profile(metric, false)[i], w = profile(metric, true)[i];
+    return [hourLabel(h), d == null ? "–" : fmt.format(Math.round(d)), dryN[i], w == null ? "–" : fmt.format(Math.round(w)), wetN[i]];
+  })];
+  tables.subwayHourly = hourTable("subway"); tables.taxiHourly = hourTable("taxi");
+
+  // ---- stations & zones
+  const sum = (rows, key, val) => { const m = new Map(); rows.forEach((r) => { const k = key(r); m.set(k, (m.get(k) || { ...r, v: 0, v2: 0 })); const o = m.get(k); o.v += r[val]; o.v2 += r.revenue || 0; }); return [...m.values()].sort((a, b) => b.v - a.v); };
+  const st = sum(stations.filter((r) => inBorough(r.borough) && inDayType(r.day_type)), (r) => r.station + "|" + r.borough, "ridership");
+  const zn = sum(zones.filter((r) => inBorough(r.borough) && inDayType(r.day_type)), (r) => r.zone + "|" + r.borough, "trips");
+  charts.stations = () => barList(q("stations"), st.slice(0, 10).map((r) => ({ label: r.station, sub: state.borough === "All" ? r.borough : "", value: r.v })), subway, compact);
+  charts.zones = () => barList(q("zones"), zn.slice(0, 10).map((r) => ({ label: r.zone, sub: state.borough === "All" ? r.borough : "", value: r.v, rev: r.v2 })), taxi, compact, (d) => "$" + compact(d.rev));
+  tables.stations = () => [["Station", "Borough", "Entries"], st.slice(0, 50).map((r) => [r.station, r.borough, fmt.format(r.v)])];
+  tables.zones = () => [["Zone", "Borough", "Trips", "Revenue"], zn.slice(0, 50).map((r) => [r.zone, r.borough, fmt.format(r.v), "$" + fmt.format(Math.round(r.v2))])];
+
+  // ---- borough table (scoped by day type; selected borough highlighted)
+  const bt = DATA.boroughs.map((b) => {
+    const rows = daily.filter((r) => r.borough === b && inDays(r.date));
+    const s = rows.reduce((a, r) => a + r.subway, 0), t = rows.reduce((a, r) => a + r.taxi, 0), p = rows.reduce((a, r) => a + r.taxi_pax, 0);
+    return [b, fmt.format(s), fmt.format(t), s + p ? pct(s / (s + p)) : "–"];
+  });
+  renderTable(document.getElementById("borough-table"), ["Borough", "Subway entries", "Taxi pickups", "Subway share"], bt, (r) => r[0] === state.borough);
+
+  // ---- pipeline (not affected by filters: it describes the run)
+  const pt = document.getElementById("pipeline-tiles"); pt.replaceChildren();
+  const run = Object.fromEntries(runs.map((r) => [r.source, r]));
+  const checked = dq.find((r) => r.table === "taxi_trips")?.checked || 0;
+  const silverTaxi = daily.reduce((a, r) => a + r.taxi, 0);
+  tile(pt, compact(run.mta_ridership?.records || 0), "Subway rows ingested", `paginated API · ${compact(run.mta_ridership?.megabytes || 0)} MB raw`);
+  tile(pt, compact(checked), "Taxi trips processed", `1 Parquet file · ${(run.tlc_trips?.megabytes || 0).toFixed(1)} MB`);
+  tile(pt, fmt.format(checked - silverTaxi), "Taxi rows quarantined", `${pct((checked - silverTaxi) / checked)} failed an error rule`);
+  tile(pt, fmt.format(run.weather?.records || 0), "Hourly weather readings", "Open-Meteo archive API");
+  const dqRows = dq.filter((r) => r.failed > 0);
+  charts.dq = () => barList(q("dq"), dqRows.map((r) => ({ label: r.rule.replaceAll("_", " "), sub: r.severity, value: r.failed, checked: r.checked })), taxi, (v) => fmt.format(v), (d) => pct(d.value / d.checked, 2));
+  tables.dq = () => [["Rule", "Severity", "Table", "Failed rows", "Checked rows"], dq.map((r) => [r.rule, r.severity, r.table, fmt.format(r.failed), fmt.format(r.checked)])];
+
+  current = charts;
+  Object.values(charts).forEach((f) => f());
+  document.querySelectorAll("[data-chart]").forEach(refreshTable);
+}
+
+const tables = {};
+let current = {};
+const q = (name) => document.querySelector(`[data-chart="${name}"] .chart`);
+function refreshTable(card) {
+  const name = card.dataset.chart, view = card.querySelector(".table-view");
+  if (view.hidden || !tables[name]) return;
+  const [h, rows] = tables[name](); renderTable(view, h, rows);
+}
+
+function buildFilters() {
+  const mk = (host, options, key) => {
+    options.forEach(([val, label]) => {
+      const b = el("button", { type: "button", "aria-pressed": String(state[key] === val) }, label);
+      b.addEventListener("click", () => {
+        state[key] = val;
+        host.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        document.getElementById("app").classList.add("loading");
+        requestAnimationFrame(() => { render(); document.getElementById("app").classList.remove("loading"); });
+      });
+      host.appendChild(b);
+    });
+  };
+  mk(document.getElementById("f-borough"), [["All", "All"], ...DATA.boroughs.map((b) => [b, b])], "borough");
+  mk(document.getElementById("f-days"), [["all", "All days"], ["weekday", "Weekdays"], ["weekend", "Weekends"]], "days");
+  document.querySelectorAll("[data-chart]").forEach((card) => {
+    const btn = card.querySelector(".tbl-btn"), view = card.querySelector(".table-view");
+    btn.addEventListener("click", () => { view.hidden = !view.hidden; btn.setAttribute("aria-pressed", String(!view.hidden)); refreshTable(card); });
+  });
+}
+
+fetch("data.json").then((r) => r.json()).then((raw) => {
+  DATA = {
+    boroughs: raw.boroughs, daily: toObjects(raw.daily), hourly: toObjects(raw.hourly),
+    stations: toObjects(raw.stations), zones: toObjects(raw.zones), dq: toObjects(raw.dq), runs: toObjects(raw.runs),
+  };
+  document.getElementById("period").textContent = raw.period;
+  buildFilters(); render();
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => Object.values(current).forEach((f) => f()), 150); });
+}).catch((e) => {
+  document.getElementById("tiles").replaceChildren(el("p", { class: "note" }, "Could not load data.json: " + e.message));
+});
+</script>
+</body>
+</html>
